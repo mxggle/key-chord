@@ -3,3 +3,5 @@
 /Packages
 /*.xcodeproj
 /*.xcworkspace
+/video/remotion/node_modules
+/video/remotion/public
