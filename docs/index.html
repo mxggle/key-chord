@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyChord — Switch apps like playing chords</title>
+<meta name="description" content="A 2.4 MB native macOS menu-bar app that maps key chords to your apps. Instant switching, press-again-to-hide, and no Accessibility or Input Monitoring permissions.">
+<meta name="theme-color" content="#0B0C0F">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="assets/icon-180.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="KeyChord — Switch apps like playing chords">
+<meta property="og:description" content="Hold ⌥. Press a key. Your app is already in front. Native macOS, 2.4 MB, no permissions required.">
+<!-- Absolute URLs: scrapers do not resolve relative paths. Update the host if you add a custom domain. -->
+<meta property="og:url" content="https://mxggle.github.io/key-chord/">
+<meta property="og:image" content="https://mxggle.github.io/key-chord/assets/icon.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://mxggle.github.io/key-chord/">
+<script>document.documentElement.className+=" js";</script>
+
+<style>
+/* ─────────────────────────────  TOKENS  ───────────────────────────── */
+:root{
+  --bg:#0B0C0F; --bg-2:#0F1116; --panel:#15181F; --panel-2:#1A1E27;
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
+  --text:#EDEEF2; --dim:#98A0AE; --dim-2:#6B7280;
+  --amber:#E8A33D; --amber-soft:rgba(232,163,61,.16);
+  --cyan:#6EE7F9; --cyan-soft:rgba(110,231,249,.14);
+  --green:#4ADE80; --red:#F87171;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+  --r:14px; --maxw:1180px;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;line-height:1.5;overflow-x:hidden;
+}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.08;font-weight:640}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+section{position:relative;padding:104px 0}
+.eyebrow{
+  font:600 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;
+  color:var(--amber);display:inline-flex;align-items:center;gap:9px;
+}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--amber);opacity:.6}
+.h2{font-size:clamp(30px,4.4vw,50px)}
+.lede{color:var(--dim);font-size:clamp(15px,1.6vw,18.5px);margin-top:14px;max-width:56ch}
+.center{text-align:center}
+.center .lede{margin-left:auto;margin-right:auto}
+.center .eyebrow::before{display:none}
+.sec-head{margin-bottom:52px}
+
+/* ─────────────────────────────  KEYCAP  ───────────────────────────── */
+.kc{
+  --kc-size:46px;
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  min-width:var(--kc-size);height:var(--kc-size);padding:0 10px;border-radius:11px;
+  background:linear-gradient(180deg,#242832,#14171E);
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 0 #0a0b0e,0 5px 12px rgba(0,0,0,.5);
+  font:600 15px/1 var(--mono);color:#C9CFDA;user-select:none;
+  transition:transform .12s var(--ease),box-shadow .18s,border-color .25s,color .25s,background .25s;
+}
+.kc.lit{
+  color:var(--amber);border-color:rgba(232,163,61,.55);
+  background:linear-gradient(180deg,#2E2618,#1A1710);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 0 #0a0b0e,0 0 26px -6px rgba(232,163,61,.85);
+}
+.kc.down{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 #0a0b0e,0 2px 6px rgba(0,0,0,.5)}
+.kc.sm{--kc-size:34px;font-size:12.5px;border-radius:8px}
+
+/* ─────────────────────────────  BUTTONS  ──────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:15px 26px;border-radius:12px;font:600 15.5px/1 var(--sans);
+  text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap;
+  transition:transform .2s var(--ease),box-shadow .25s,background .25s,border-color .25s;
+}
+.btn-primary{
+  background:linear-gradient(180deg,#F0B155,#D9922C);color:#1A1206;
+  box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 10px 30px -10px rgba(232,163,61,.75);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 16px 38px -12px rgba(232,163,61,.9)}
+.btn-ghost{background:rgba(255,255,255,.03);border-color:var(--line-2);color:var(--text)}
+.btn-ghost:hover{background:rgba(255,255,255,.07);transform:translateY(-2px)}
+.btn-sm{padding:10px 18px;font-size:14px;border-radius:10px}
+.cta-note{font:500 12.5px/1.6 var(--mono);color:var(--dim-2);margin-top:14px}
+.cta-note b{color:var(--dim);font-weight:600}
+
+/* ─────────────────────────────  NAV  ──────────────────────────────── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:80;
+  transition:background .3s,border-color .3s,backdrop-filter .3s;
+  border-bottom:1px solid transparent;
+}
+nav.stuck{background:rgba(11,12,15,.72);backdrop-filter:saturate(1.6) blur(16px);border-bottom-color:var(--line)}
+.nav-in{max-width:var(--maxw);margin:0 auto;padding:13px 24px;display:flex;align-items:center;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:640;letter-spacing:-.01em}
+.brand img{width:28px;height:28px;border-radius:7px}
+.nav-links{display:flex;gap:24px;margin-left:auto;font-size:14px;color:var(--dim)}
+.nav-links a{text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.nav-cta{opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .3s,transform .3s}
+nav.stuck .nav-cta{opacity:1;transform:none;pointer-events:auto}
+.sound-btn{
+  display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.04);
+  border:1px solid var(--line);color:var(--dim);border-radius:9px;padding:8px 11px;
+  font:600 11.5px/1 var(--mono);cursor:pointer;transition:.2s;letter-spacing:.04em;
+}
+.sound-btn:hover{color:var(--text);border-color:var(--line-2)}
+.sound-btn.on{color:var(--amber);border-color:rgba(232,163,61,.45);background:var(--amber-soft)}
+
+/* ─────────────────────────────  HERO  ─────────────────────────────── */
+#hero{padding:132px 0 88px;overflow:hidden}
+#hero::before{
+  content:"";position:absolute;inset:-20% 0 auto;height:820px;pointer-events:none;
+  background:radial-gradient(60% 52% at 50% 22%,rgba(232,163,61,.13),transparent 68%),
+             radial-gradient(46% 40% at 78% 8%,rgba(110,231,249,.09),transparent 70%);
+}
+.hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:56px;align-items:center}
+h1{font-size:clamp(40px,6vw,68px);margin:20px 0 0;letter-spacing:-.035em}
+h1 .grad{background:linear-gradient(96deg,#F3BB6A,#E8A33D 46%,#C98A2C);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{font-size:clamp(16px,2vw,20px);color:var(--dim);margin-top:20px;max-width:44ch}
+.hero-sub b{color:var(--text);font-weight:600}
+.hero-btns{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+.trustbar{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font:500 12px/1 var(--mono);color:var(--dim-2)}
+.trustbar span{display:inline-flex;align-items:center;gap:7px}
+.trustbar span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(74,222,128,.8)}
+
+/* stage */
+.stage{position:relative}
+.screen{
+  position:relative;height:390px;border-radius:18px;overflow:hidden;
+  background:radial-gradient(120% 120% at 20% 0%,#1B2030,#0C0E14 62%);
+  border:1px solid var(--line);
+  box-shadow:0 40px 90px -40px #000,inset 0 1px 0 rgba(255,255,255,.05);
+  perspective:1400px;
+}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.035),transparent 32%)}
+.menubar{
+  position:absolute;top:0;left:0;right:0;height:26px;z-index:6;
+  background:rgba(10,11,15,.6);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;gap:12px;padding:0 12px;font:600 10.5px/1 var(--mono);color:var(--dim-2);
+}
+.menubar .mb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.mb-key{color:var(--amber);opacity:.9;display:inline-flex;align-items:center;gap:4px}
+.mb-key svg{width:11px;height:11px}
+.win{
+  position:absolute;left:8%;top:25%;width:64%;height:62%;border-radius:11px;overflow:hidden;
+  background:var(--panel);border:1px solid rgba(255,255,255,.11);
+  box-shadow:0 26px 60px -22px rgba(0,0,0,.92);
+  transform-origin:50% 60%;will-change:transform,opacity,filter;
+  transition:transform .38s var(--ease),opacity .34s var(--ease),filter .34s var(--ease),box-shadow .34s;
+}
+.win.front{box-shadow:0 30px 70px -20px rgba(0,0,0,.95),0 0 0 1px var(--w-accent,rgba(255,255,255,.2))}
+.win-bar{height:26px;display:flex;align-items:center;gap:7px;padding:0 10px;background:rgba(255,255,255,.045);border-bottom:1px solid rgba(255,255,255,.06)}
+.dots{display:flex;gap:5px}
+.dots i{width:8px;height:8px;border-radius:50%;background:#3A3F4B;display:block}
+.win.front .dots i:nth-child(1){background:#FF5F57}
+.win.front .dots i:nth-child(2){background:#FEBC2E}
+.win.front .dots i:nth-child(3){background:#28C840}
+.win-title{font:600 10.5px/1 var(--mono);color:var(--dim);letter-spacing:.03em}
+.win-body{padding:13px;display:flex;flex-direction:column;gap:8px}
+.ln{height:7px;border-radius:4px;background:rgba(255,255,255,.09)}
+.ln.acc{background:var(--w-accent);opacity:.65}
+.ln.w40{width:40%}.ln.w62{width:62%}.ln.w76{width:76%}.ln.w28{width:28%}.ln.w52{width:52%}
+.chip-row{display:flex;gap:6px}
+.chipx{height:22px;flex:1;border-radius:6px;background:rgba(255,255,255,.06)}
+.chipx.acc{background:var(--w-accent);opacity:.5}
+.badge-app{
+  position:absolute;right:10px;top:8px;width:22px;height:22px;border-radius:6px;
+  display:grid;place-items:center;font:700 11px/1 var(--sans);color:#0B0C0F;background:var(--w-accent);
+}
+/* chord flash */
+.flash{
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%) translateY(8px);z-index:9;
+  display:flex;align-items:center;gap:10px;padding:9px 15px;border-radius:11px;
+  background:rgba(10,11,15,.82);backdrop-filter:blur(10px);border:1px solid var(--line-2);
+  font:600 13px/1 var(--mono);opacity:0;transition:opacity .2s,transform .3s var(--ease);white-space:nowrap;
+}
+.flash.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.flash .arrow{color:var(--dim-2)}
+.flash .to{color:var(--amber)}
+.flash.hide-mode .to{color:var(--cyan)}
+.ripple{
+  position:absolute;border-radius:50%;pointer-events:none;z-index:8;
+  border:1.5px solid var(--amber);animation:ripple .72s var(--ease) forwards;
+}
+@keyframes ripple{from{width:12px;height:12px;opacity:.85;transform:translate(-50%,-50%)}
+  to{width:420px;height:420px;opacity:0;transform:translate(-50%,-50%)}}
+
+/* keyboard */
+.kbd{margin-top:20px;padding:16px;border-radius:16px;background:linear-gradient(180deg,#12141A,#0D0F14);border:1px solid var(--line)}
+.kbd-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.kbd-row+.kbd-row{margin-top:9px}
+.kbd-hint{text-align:center;margin-top:14px;font:500 12px/1 var(--mono);color:var(--dim-2);transition:color .3s}
+.kbd-hint b{color:var(--amber)}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.kc[data-app]{cursor:pointer}
+.kc .cap-icon{
+  position:absolute;inset:auto 4px 3px auto;width:9px;height:9px;border-radius:3px;
+  background:var(--cap-accent);opacity:0;transition:opacity .25s;
+}
+.kc.lit .cap-icon{opacity:.95}
+.kc.ghost{animation:ghost .5s var(--ease)}
+@keyframes ghost{0%{transform:translateY(0)}35%{transform:translateY(3px)}100%{transform:translateY(0)}}
+
+/* ─────────────────────────────  PROBLEM  ──────────────────────────── */
+.strip{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:8px}
+.pane{
+  position:relative;height:210px;border-radius:var(--r);overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);
+  filter:grayscale(.85) brightness(.82);transition:filter .6s;
+}
+.pane-cap{position:absolute;left:14px;bottom:12px;font:600 11.5px/1 var(--mono);color:var(--dim);z-index:3}
+.pane-count{position:absolute;right:14px;bottom:12px;font:600 11.5px/1 var(--mono);color:var(--red);z-index:3;opacity:.85}
+/* p1: cmd-tab roulette */
+.tabrow{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);display:flex;gap:9px;padding:12px;border-radius:12px;background:rgba(255,255,255,.05)}
+.tabrow i{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.16);display:block}
+.selbox{position:absolute;top:8px;width:38px;height:38px;border-radius:9px;border:2px solid #fff;left:8px}
+.in-view .selbox{animation:hunt 3.4s var(--ease) infinite}
+@keyframes hunt{
+  0%{left:8px}14%{left:164px}26%{left:125px}38%{left:203px}
+  52%{left:86px}64%{left:125px}78%{left:125px}100%{left:125px}
+}
+/* p2: mission control */
+.mc{position:absolute;inset:22px 18px 34px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:9px}
+.mc i{border-radius:6px;background:rgba(255,255,255,.13);display:block}
+.mc i:nth-child(2n){transform:rotate(1.4deg)}
+.mc i:nth-child(3n){transform:rotate(-1.8deg)}
+.cursor{position:absolute;width:13px;height:13px;z-index:4;pointer-events:none}
+.cursor svg{width:100%;height:100%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+.in-view .cursor.wander{animation:wander 4.2s ease-in-out infinite}
+@keyframes wander{
+  0%{transform:translate(30px,26px)}18%{transform:translate(160px,52px)}
+  34%{transform:translate(72px,120px)}52%{transform:translate(196px,96px)}
+  70%{transform:translate(108px,44px)}86%{transform:translate(168px,132px)}
+  100%{transform:translate(30px,26px)}
+}
+/* p3: dock archery */
+.dock{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;gap:7px;padding:7px 9px;border-radius:12px;background:rgba(255,255,255,.07)}
+.dock i{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.16);display:block}
+.dock i.target{background:rgba(255,255,255,.42)}
+.in-view .cursor.aim{animation:aim 3.8s ease-in-out infinite}
+@keyframes aim{
+  0%{transform:translate(24px,20px)}30%{transform:translate(150px,142px)}
+  42%{transform:translate(118px,150px)}54%{transform:translate(146px,158px)}
+  66%{transform:translate(132px,150px)}80%,100%{transform:translate(132px,150px)}
+}
+.snapline{
+  margin-top:30px;text-align:center;font-size:clamp(20px,2.6vw,30px);font-weight:640;letter-spacing:-.02em;
+  opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s var(--ease);
+}
+.snapline.in-view{opacity:1;transform:none}
+.snapline em{font-style:normal;color:var(--amber)}
+.math{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px;font:600 13px/1 var(--mono);color:var(--dim)}
+.math span{padding:9px 14px;border-radius:9px;background:var(--panel);border:1px solid var(--line)}
+.math span.hot{color:var(--red);border-color:rgba(248,113,113,.3)}
+
+/* ─────────────────────────────  PIPELINE  ─────────────────────────── */
+.rail{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:14px}
+.rail::before{
+  content:"";position:absolute;top:50%;left:6%;right:6%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--line-2),transparent);z-index:0;
+}
+.packet{
+  position:absolute;top:50%;left:6%;width:9px;height:9px;border-radius:50%;margin-top:-4px;
+  background:var(--amber);box-shadow:0 0 20px 4px rgba(232,163,61,.6);opacity:0;z-index:1;
+}
+.rail.in-view .packet{animation:travel 2.7s var(--ease) forwards}
+@keyframes travel{0%{opacity:0;left:6%}8%{opacity:1}92%{opacity:1}100%{left:94%;opacity:0}}
+.stage-card{
+  position:relative;z-index:2;padding:24px;border-radius:var(--r);
+  background:var(--panel);border:1px solid var(--line);
+  opacity:.45;transform:translateY(10px);transition:opacity .5s,transform .5s var(--ease),border-color .5s,box-shadow .5s;
+}
+.rail.in-view .stage-card{opacity:1;transform:none;transition-delay:calc(var(--s) * .62s)}
+.rail.in-view .stage-card.on{border-color:rgba(232,163,61,.35);box-shadow:0 0 40px -18px rgba(232,163,61,.7)}
+.stage-num{font:700 11px/1 var(--mono);color:var(--amber);letter-spacing:.16em}
+.stage-card h3{font-size:22px;margin:12px 0 8px}
+.stage-card p{color:var(--dim);font-size:14.5px}
+.stage-vis{height:64px;margin-top:18px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;position:relative}
+.bid{font:600 12px/1 var(--mono);color:var(--cyan);white-space:nowrap}
+.bid .ok{color:var(--green);margin-left:8px;opacity:0;transition:opacity .4s}
+.rail.in-view .bid .ok{opacity:1;transition-delay:1.9s}
+.mini-stack{position:relative;width:92px;height:44px}
+.mini-stack i{position:absolute;inset:0;border-radius:6px;border:1px solid var(--line-2);background:var(--panel-2);transition:transform .6s var(--ease)}
+.mini-stack i:nth-child(1){transform:translate(10px,-7px) scale(.9)}
+.mini-stack i:nth-child(2){transform:translate(5px,-3px) scale(.95)}
+.mini-stack i:nth-child(3){background:linear-gradient(180deg,#2A2114,#191712);border-color:rgba(232,163,61,.5)}
+.rail.in-view .mini-stack i:nth-child(1){transform:translate(0,0) scale(1);transition-delay:2.2s}
+.rail.in-view .mini-stack i:nth-child(2){transform:translate(0,0) scale(1);transition-delay:2.3s}
+.punch{
+  margin-top:26px;padding:26px 28px;border-radius:var(--r);text-align:center;
+  background:linear-gradient(180deg,rgba(232,163,61,.09),rgba(232,163,61,.03));
+  border:1px solid rgba(232,163,61,.32);
+}
+.punch h3{font-size:clamp(20px,2.5vw,26px)}
+.punch p{margin-top:10px;font:500 14px/1.7 var(--mono);color:var(--dim)}
+.punch p s{color:var(--dim-2);text-decoration-color:rgba(248,113,113,.55)}
+
+/* ─────────────────────────  PERMISSIONS  ──────────────────────────── */
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:38px;align-items:center}
+.dialog-zone{position:relative;min-height:320px;display:grid;place-items:center}
+.dialog{
+  position:relative;width:100%;max-width:390px;padding:26px 24px 20px;border-radius:14px;text-align:center;
+  background:linear-gradient(180deg,#2B2E36,#22252C);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 40px 80px -30px #000;transition:opacity .9s,transform .9s var(--ease),filter .9s;
+}
+.dialog.gone{opacity:0;transform:scale(.94);filter:blur(12px)}
+.dialog .dico{width:52px;height:52px;margin:0 auto 14px;border-radius:12px;background:linear-gradient(180deg,#4B5563,#374151);display:grid;place-items:center}
+.dialog .dico svg{width:26px;height:26px;color:#D1D5DB}
+.dialog h4{margin:0;font-size:14.5px;font-weight:640;line-height:1.45}
+.dialog p{margin-top:9px;font-size:12.5px;color:#9CA3AF;line-height:1.5}
+.dialog .drow{display:flex;gap:9px;margin-top:18px}
+.dialog .dbtn{flex:1;padding:8px;border-radius:7px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.1)}
+.dialog .dbtn.pri{background:#3B82F6;color:#fff}
+.stamp{
+  position:absolute;z-index:5;padding:10px 22px;border:3px solid var(--green);border-radius:9px;
+  font:800 20px/1 var(--mono);letter-spacing:.1em;color:var(--green);
+  transform:rotate(-13deg) scale(1.6);opacity:0;transition:transform .35s var(--ease),opacity .3s;
+  text-shadow:0 2px 12px rgba(0,0,0,.7);background:rgba(11,12,15,.35);backdrop-filter:blur(2px);
+}
+.stamp.hit{opacity:1;transform:rotate(-13deg) scale(1)}
+.after-note{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  text-align:center;opacity:0;transform:scale(.94);pointer-events:none;
+  transition:opacity .7s var(--ease),transform .7s var(--ease);
+}
+.after-note.show{opacity:1;transform:none}
+.after-note img{width:74px;height:74px;border-radius:18px;box-shadow:0 22px 50px -18px rgba(232,163,61,.6)}
+.after-note b{font-size:clamp(20px,2.4vw,26px);font-weight:640;letter-spacing:-.02em}
+.after-note span{font:500 12.5px/1.7 var(--mono);color:var(--dim-2);max-width:40ch}
+.permlist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
+.permlist li{
+  display:flex;align-items:center;gap:13px;padding:15px 16px;border-radius:11px;
+  border:1px solid rgba(74,222,128,.16);background:rgba(74,222,128,.05);
+  transition:opacity .45s,transform .45s var(--ease),background .45s,border-color .45s;
+}
+.permlist.go li{opacity:1;transform:none;background:rgba(74,222,128,.05);border-color:rgba(74,222,128,.16);transition-delay:calc(var(--i)*.09s + .2s)}
+.permlist .pico{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;background:rgba(74,222,128,.14);color:var(--green);font:700 12px/1 var(--mono)}
+.permlist .pname{font-weight:560;font-size:15px}
+.permlist.go .pname{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25);color:var(--dim)}
+.permlist .pstat{margin-left:auto;font:600 11.5px/1 var(--mono);color:var(--green);letter-spacing:.04em}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
+.tcard{padding:20px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);display:flex;gap:13px;align-items:flex-start}
+.tcard svg{width:19px;height:19px;color:var(--amber);flex:none;margin-top:2px}
+.tcard b{display:block;font-size:14.5px;font-weight:600}
+.tcard span{font:500 12px/1.6 var(--mono);color:var(--dim-2);display:block;margin-top:5px}
+
+/* ─────────────────────────  CHORD SHEET  ──────────────────────────── */
+.sheet{
+  position:relative;padding:56px 26px 30px;border-radius:18px;overflow-x:auto;overflow-y:hidden;
+  background:linear-gradient(180deg,#101319,#0C0E13);border:1px solid var(--line);
+  scrollbar-width:thin;
+}
+.staff{position:relative;min-width:900px;height:172px}
+.staff .line{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.09)}
+.playhead{position:absolute;top:-6px;bottom:26px;width:2px;background:linear-gradient(180deg,transparent,var(--amber),transparent);opacity:.75;left:0}
+.sheet.in-view .playhead{animation:sweep 9s linear infinite}
+@keyframes sweep{from{left:0}to{left:100%}}
+.note{
+  position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:0;
+  cursor:pointer;background:none;border:0;padding:0;
+}
+.note .head{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font:700 13px/1 var(--sans);color:#0B0C0F;background:var(--n-accent);
+  box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--n-voice),0 4px 14px -4px var(--n-accent);
+  transition:transform .28s var(--ease),box-shadow .28s;
+}
+.note .lbl{
+  margin-top:9px;font:600 10.5px/1 var(--mono);color:var(--n-voice);opacity:.72;
+  white-space:nowrap;transition:opacity .25s;
+}
+.note .stem{position:absolute;left:calc(50% + 15px);bottom:26px;width:1.5px;height:36px;background:var(--n-accent);opacity:.35}
+.note:hover .head,.note:focus-visible .head{transform:translateY(-7px) scale(1.14);box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--n-voice),0 10px 26px -6px var(--n-accent)}
+.note:hover .lbl,.note:focus-visible .lbl{opacity:1}
+.note.ping .head{animation:ping .55s var(--ease)}
+@keyframes ping{0%{transform:scale(1)}40%{transform:translateY(-10px) scale(1.22)}100%{transform:scale(1)}}
+.sheet-legend{display:flex;gap:26px;flex-wrap:wrap;margin-top:26px;font:500 12.5px/1 var(--mono);color:var(--dim)}
+.sheet-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.voicing{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+.voicing div{padding:18px 20px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}
+.voicing b{font:600 13px/1 var(--mono);letter-spacing:.03em}
+.voicing p{color:var(--dim);font-size:13.5px;margin-top:7px}
+
+/* ─────────────────────────  FEATURES  ─────────────────────────────── */
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.fcard{
+  position:relative;padding:22px;border-radius:var(--r);overflow:hidden;
+  background:var(--panel);border:1px solid var(--line);transition:border-color .3s,transform .3s var(--ease);
+}
+.fcard::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(340px 200px at var(--mx,50%) var(--my,0%),rgba(232,163,61,.13),transparent 70%);
+}
+.fcard:hover{border-color:var(--line-2);transform:translateY(-3px)}
+.fcard:hover::before{opacity:1}
+.fdemo{position:relative;height:112px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);overflow:hidden;margin-bottom:18px}
+.fcard h3{font-size:17px}
+.fcard p{color:var(--dim);font-size:13.5px;margin-top:6px}
+/* demo 1 toggle */
+.d-win{position:absolute;left:14%;top:18%;width:72%;height:64%;border-radius:8px;background:var(--panel-2);border:1px solid var(--line-2)}
+.d-win::before{content:"";position:absolute;left:0;right:0;top:0;height:9px;background:rgba(255,255,255,.07);border-radius:8px 8px 0 0}
+.fcard.play .d-win{animation:togglewin 2.6s var(--ease) infinite}
+@keyframes togglewin{0%{opacity:0;transform:translateY(14px) scale(.94)}22%,55%{opacity:1;transform:none}
+  78%,100%{opacity:0;transform:translateY(14px) scale(.94)}}
+/* demo 2 launch */
+.d-dock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:8px}
+.d-dock i{width:26px;height:26px;border-radius:7px;background:#3A3F4B;display:block}
+.d-dock i.t{background:linear-gradient(180deg,#F0B155,#D9922C);filter:grayscale(1);opacity:.45}
+.fcard.play .d-dock i.t{animation:launchapp 2.6s var(--ease) infinite}
+@keyframes launchapp{0%,20%{filter:grayscale(1);opacity:.45;transform:none}
+  38%{filter:none;opacity:1;transform:translateY(-11px)}48%{transform:none}
+  58%{transform:translateY(-5px)}68%,100%{filter:none;opacity:1;transform:none}}
+/* demo 3 all windows */
+.d-multi{position:absolute;inset:0;display:grid;place-items:center}
+.d-multi i{position:absolute;width:44%;height:52%;border-radius:7px;background:var(--panel-2);border:1px solid var(--line-2)}
+.d-multi i:nth-child(1){transform:translate(-34px,-14px) rotate(-4deg)}
+.d-multi i:nth-child(2){transform:translate(0,4px) rotate(2deg)}
+.d-multi i:nth-child(3){transform:translate(34px,-8px) rotate(5deg)}
+.fcard.play .d-multi i{animation:gather 2.8s var(--ease) infinite}
+.fcard.play .d-multi i:nth-child(2){animation-delay:.07s}
+.fcard.play .d-multi i:nth-child(3){animation-delay:.14s}
+@keyframes gather{0%,18%{}
+  46%,72%{transform:translate(0,0) rotate(0);border-color:rgba(232,163,61,.5)}
+  100%{}}
+/* demo 4 conflict */
+.d-conf{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px}
+.d-chip{padding:7px 13px;border-radius:8px;font:600 12px/1 var(--mono);border:1px solid var(--line-2);background:var(--panel-2);color:var(--dim)}
+.fcard.play .d-chip{animation:conflict 3s var(--ease) infinite}
+@keyframes conflict{0%,22%{border-color:rgba(248,113,113,.7);color:var(--red)}
+  30%,48%{border-color:rgba(248,113,113,.7);color:var(--red)}
+  62%,100%{border-color:rgba(74,222,128,.7);color:var(--green)}}
+.d-btn{padding:6px 12px;border-radius:7px;font:600 11px/1 var(--sans);background:rgba(255,255,255,.09);color:var(--dim)}
+.fcard.play .d-btn{animation:autoclick 3s var(--ease) infinite}
+@keyframes autoclick{0%,44%{transform:none;background:rgba(255,255,255,.09)}
+  52%{transform:scale(.93);background:rgba(232,163,61,.35)}60%,100%{transform:none;background:rgba(255,255,255,.09)}}
+/* demo 5 menubar */
+.d-mb{position:absolute;top:0;left:0;right:0;height:20px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:flex-end;gap:7px;padding:0 8px}
+.d-mb i{width:9px;height:9px;border-radius:3px;background:var(--dim-2);display:block}
+.d-mb i.t{background:var(--amber)}
+.d-dockbar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:5px 7px;border-radius:9px;background:rgba(255,255,255,.06)}
+.d-dockbar i{width:16px;height:16px;border-radius:5px;background:var(--dim-2);display:block}
+.d-dockbar i.t{background:var(--amber)}
+.fcard.play .d-mb i.t,.fcard.play .d-dockbar i.t{animation:vanish 3s var(--ease) infinite}
+.fcard.play .d-dockbar i.t{animation-delay:.25s}
+@keyframes vanish{0%,25%{opacity:1;transform:scale(1)}45%,80%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+/* demo 6 login */
+.d-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.d-ring circle{fill:none;stroke-width:3}
+.d-ring .bgc{stroke:rgba(255,255,255,.09)}
+.d-ring .fg{stroke:var(--amber);stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;transform:rotate(-90deg);transform-origin:50% 50%}
+.fcard.play .d-ring .fg{animation:fill 2.8s var(--ease) infinite}
+@keyframes fill{0%{stroke-dashoffset:132}55%,100%{stroke-dashoffset:0}}
+.d-check{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.4);opacity:0;font-size:17px}
+.fcard.play .d-check{animation:popin 2.8s var(--ease) infinite}
+@keyframes popin{0%,55%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+  68%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+/* ─────────────────────────  COMPARE  ──────────────────────────────── */
+.tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:720px}
+th,td{padding:16px 18px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+thead th{font:600 12px/1 var(--mono);letter-spacing:.06em;color:var(--dim-2);text-transform:uppercase;background:var(--bg-2)}
+tbody th{font-weight:560;color:var(--dim);width:34%}
+td{color:var(--dim);text-align:center}
+.col-key{background:linear-gradient(180deg,rgba(232,163,61,.09),rgba(232,163,61,.02));color:var(--text);font-weight:600;position:relative}
+thead .col-key{color:var(--amber);background:linear-gradient(180deg,rgba(232,163,61,.16),rgba(232,163,61,.06))}
+.mark{width:17px;height:17px;display:inline-block;vertical-align:-3px;margin-right:7px}
+.mark path{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40}
+.tablewrap.in-view .mark path{animation:draw .5s var(--ease) forwards;animation-delay:calc(var(--r,0)*.11s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.mark.good path{stroke:var(--green)}
+.mark.bad path{stroke:var(--red)}
+.mark.meh path{stroke:var(--dim-2)}
+.tfoot-note{font:500 11.5px/1.7 var(--mono);color:var(--dim-2);margin-top:14px}
+.migrate{
+  margin-top:26px;display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center;
+  padding:24px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);
+}
+.migrate h3{font-size:19px}
+.migrate p{color:var(--dim);font-size:14px;margin-top:8px}
+.menu-mock{border-radius:11px;background:linear-gradient(180deg,#2B2E36,#22252C);border:1px solid rgba(255,255,255,.14);padding:7px;box-shadow:0 24px 50px -22px #000}
+.menu-mock .mi{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#D6D9E0}
+.menu-mock .mi kbd{font:600 11px/1 var(--mono);color:#8A90A0}
+.menu-mock .mi.warn{background:rgba(232,163,61,.16);color:var(--amber);font-weight:600}
+.menu-mock .sep{height:1px;background:rgba(255,255,255,.1);margin:5px 8px}
+
+/* ─────────────────────────  POWER  ────────────────────────────────── */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.term,.jsonp{border-radius:var(--r);background:#0A0C10;border:1px solid var(--line);overflow:hidden}
+.pane-head{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.pane-head .dots i{width:9px;height:9px}
+.pane-head span{font:600 11px/1 var(--mono);color:var(--dim-2);margin-left:6px;letter-spacing:.05em}
+.term-body{padding:18px;font:500 12.6px/1.85 var(--mono);min-height:296px;white-space:pre-wrap}
+.term-body .p{color:var(--green)}
+.term-body .ok{color:var(--green)}
+.term-body .no{color:var(--red)}
+.term-body .dimx{color:var(--dim-2)}
+.caret{display:inline-block;width:7px;height:14px;background:var(--amber);vertical-align:-2px;animation:blink 1.05s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.json-body{padding:18px;font:500 12.6px/1.95 var(--mono);min-height:296px}
+.jl{display:block;border-radius:5px;padding:0 6px;margin:0 -6px;transition:background .2s,opacity .2s;position:relative}
+.jsonp:hover .jl{opacity:.4}
+.jsonp .jl:hover{opacity:1;background:rgba(232,163,61,.1)}
+.jl .k{color:var(--cyan)}
+.jl .s{color:var(--amber)}
+.jl .b{color:#C084FC}
+.jl .n{color:#F0B155}
+.jl .punc{color:var(--dim-2)}
+/* Anchored inside the panel — the JSON sits in the right-hand column,
+   so a tooltip hung off its right edge would leave the viewport. */
+.tip{
+  position:absolute;right:6px;top:calc(100% + 4px);z-index:9;
+  width:min(210px,72%);padding:11px 13px;border-radius:10px;background:#1C2029;border:1px solid var(--line-2);
+  box-shadow:0 20px 40px -18px #000;font:500 11.5px/1.55 var(--sans);color:var(--dim);white-space:normal;
+  opacity:0;pointer-events:none;transform:translateY(-5px);transition:opacity .2s,transform .25s var(--ease);
+}
+.tip.up{top:auto;bottom:calc(100% + 4px);transform:translateY(5px)}
+.jl:hover .tip{opacity:1;transform:none}
+.flags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.flag{padding:8px 13px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font:600 12px/1 var(--mono);color:var(--dim)}
+.flag:hover{color:var(--amber);border-color:rgba(232,163,61,.35)}
+
+/* ─────────────────────────  SETUP  ────────────────────────────────── */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{padding:22px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}
+.step .n{width:26px;height:26px;border-radius:8px;background:var(--amber-soft);color:var(--amber);display:grid;place-items:center;font:700 12px/1 var(--mono)}
+.step h3{font-size:17px;margin-top:14px}
+.step p{color:var(--dim);font-size:13.5px;margin-top:6px}
+.step-vis{height:132px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);margin-top:18px;position:relative;overflow:hidden}
+.dmg{position:absolute;inset:12px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line-2);display:flex;align-items:center;justify-content:space-around;padding:0 14px}
+.dmg .ico{width:38px;height:38px;border-radius:10px;background:url(assets/icon-180.png) center/cover}
+.dmg .folder{width:38px;height:38px;border-radius:7px;background:linear-gradient(180deg,#5B9CF8,#3B74D8)}
+.in-view .dmg .ico{animation:dragto 3.2s var(--ease) infinite}
+@keyframes dragto{0%,14%{transform:none}52%,72%{transform:translateX(96px) scale(.86)}86%,100%{transform:none}}
+.recorder{position:absolute;inset:12px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.rrow{display:flex;align-items:center;gap:9px;padding:6px 10px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line)}
+.rrow .ri{width:18px;height:18px;border-radius:5px;background:var(--r-accent,#6B7280)}
+.rrow .rn{font-size:11.5px;color:var(--dim)}
+.rrow .rk{margin-left:auto;font:600 10.5px/1 var(--mono);padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.06);color:var(--dim-2)}
+.rrow.rec .rk{color:var(--amber);border:1px solid rgba(232,163,61,.5);background:var(--amber-soft)}
+.in-view .rrow.rec .rk{animation:recording 3.2s var(--ease) infinite}
+@keyframes recording{0%,30%{opacity:.35}40%,100%{opacity:1}}
+.mini-play{position:absolute;inset:0;display:grid;place-items:center;gap:8px}
+.mini-play .kcm{display:flex;gap:6px}
+
+/* ─────────────────────────  STATS  ────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{padding:20px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);text-align:center}
+.stat b{display:block;font:700 24px/1 var(--sans);letter-spacing:-.02em;color:var(--amber)}
+.stat span{display:block;margin-top:7px;font:500 11.5px/1.5 var(--mono);color:var(--dim-2)}
+
+/* ─────────────────────────  FAQ  ──────────────────────────────────── */
+.faq{max-width:820px;margin:0 auto}
+details{border-bottom:1px solid var(--line)}
+summary{
+  list-style:none;cursor:pointer;padding:20px 40px 20px 0;position:relative;
+  font-size:16.5px;font-weight:560;transition:color .2s;
+}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--amber)}
+summary::after{
+  content:"";position:absolute;right:8px;top:27px;width:9px;height:9px;
+  border-right:1.6px solid var(--dim);border-bottom:1.6px solid var(--dim);
+  transform:rotate(45deg);transition:transform .3s var(--ease);
+}
+details[open] summary::after{transform:rotate(225deg)}
+details p{padding:0 0 22px;color:var(--dim);font-size:14.5px;line-height:1.72;max-width:68ch}
+details code{font:500 12.5px/1 var(--mono);background:rgba(255,255,255,.06);padding:3px 6px;border-radius:5px;color:var(--amber)}
+
+/* ─────────────────────────  FINAL CTA  ────────────────────────────── */
+#cta{text-align:center;overflow:hidden}
+#cta::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(52% 60% at 50% 62%,rgba(232,163,61,.15),transparent 70%);
+}
+.cta-keys{display:flex;gap:12px;justify-content:center;margin-bottom:34px}
+.cta-keys .kc{--kc-size:68px;font-size:22px;border-radius:15px}
+#cta.in-view .cta-keys .kc{animation:chordpress 3.4s var(--ease) infinite;animation-delay:calc(var(--i)*.13s)}
+@keyframes chordpress{0%,6%{transform:none}12%{transform:translateY(4px)}
+  20%,100%{transform:none}}
+#cta.in-view .cta-keys .kc{border-color:rgba(232,163,61,.5);color:var(--amber)}
+.sponsor{
+  margin-top:38px;display:inline-flex;align-items:center;gap:10px;padding:13px 20px;border-radius:12px;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);text-decoration:none;color:var(--dim);
+  font-size:14px;transition:.25s;
+}
+.sponsor:hover{color:var(--text);border-color:rgba(244,114,182,.4);background:rgba(244,114,182,.07)}
+.sponsor svg{width:16px;height:16px;color:#F472B6}
+
+/* ─────────────────────────  FOOTER  ───────────────────────────────── */
+footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);font-size:13.5px}
+.foot{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+.foot a{text-decoration:none;color:var(--dim);transition:color .2s}
+.foot a:hover{color:var(--amber)}
+.foot .sp{margin-left:auto}
+.legal{margin-top:22px;font:500 11.5px/1.7 var(--mono);color:#4B5563;max-width:76ch}
+
+/* ─────────────────────────  REVEAL  ───────────────────────────────── */
+/* Scoped to .js so the page is fully readable without JavaScript
+   rather than a screen of invisible, opacity-0 content. */
+.js .rv{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.js .rv.in-view{opacity:1;transform:none}
+.js .permlist li{opacity:.35;transform:translateX(-8px)}
+.js .permlist.go li{opacity:1;transform:none}
+
+/* ─────────────────────────  RESPONSIVE  ───────────────────────────── */
+@media (max-width:1000px){
+  .hero-grid,.perm-grid,.split,.migrate{grid-template-columns:1fr}
+  .fgrid,.steps,.strip,.rail{grid-template-columns:1fr}
+  .rail::before,.packet{display:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .trio,.voicing{grid-template-columns:1fr}
+  section{padding:76px 0}
+  .nav-links{display:none}
+  .screen{height:320px}
+}
+@media (max-width:520px){
+  /* keep the nav on one line: icon-only sound toggle */
+  #soundLabel{display:none}
+  .sound-btn{padding:9px 11px}
+  .nav-in{gap:12px}
+  .kc{--kc-size:38px;font-size:13px;border-radius:9px}
+  .cta-keys .kc{--kc-size:52px;font-size:18px}
+  #hero{padding:104px 0 64px}
+  .term-body,.json-body{font-size:11.4px;min-height:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .rv{opacity:1;transform:none}
+  .stamp{opacity:1;transform:rotate(-13deg)}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════  NAV  ═══════════════════════════ -->
+<nav id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#hero"><img src="assets/icon-180.png" alt="">KeyChord</a>
+    <div class="nav-links">
+      <a href="#pipeline">How it works</a>
+      <a href="#permissions">Permissions</a>
+      <a href="#features">Features</a>
+      <a href="#compare">Compare</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <button class="sound-btn" id="soundBtn" aria-pressed="false">
+      <span id="soundIcon">♪</span><span id="soundLabel">SOUND OFF</span>
+    </button>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/mxggle/key-chord/releases/download/v1.1.1/KeyChord-v1.1.1.dmg">Download</a>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════  HERO  ═══════════════════════════ -->
+<header id="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Native macOS · Zero permissions</span>
+      <h1>Switch apps like<br><span class="grad">playing chords.</span></h1>
+      <p class="hero-sub">Hold <b>⌥</b>. Press a key. Your app is already in front — no hold-and-hunt, no Mission Control, no aiming at the Dock.</p>
+      <div class="hero-btns">
+        <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.1.1/KeyChord-v1.1.1.dmg">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+          Download for macOS
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/mxggle/key-chord">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.49C3.79 14.16 3.32 13 3.32 13c-.36-.92-.89-1.17-.89-1.17-.72-.5.06-.49.06-.49.8.06 1.22.82 1.22.82.71 1.21 1.87.86 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          View source
+        </a>
+      </div>
+      <div class="trustbar">
+        <span>2.4 MB download</span><span>macOS 14+</span><span>Apple Silicon &amp; Intel</span><span>Free forever</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="screen" id="screen">
+        <div class="menubar">
+          <span>&#63743;</span><span>Finder</span>
+          <span class="mb-right">
+            <span class="mb-key">⌥ KeyChord</span>
+            <span>100%</span><span>9:41</span>
+          </span>
+        </div>
+        <div id="winLayer"></div>
+        <div class="flash" id="flash"><span id="flashChord">⌥Z</span><span class="arrow">→</span><span class="to" id="flashTo">VS Code</span></div>
+      </div>
+
+      <div class="kbd">
+        <div class="kbd-row" id="modRow">
+          <span class="kc sm" data-mod="control">⌃</span>
+          <span class="kc sm" data-mod="option" id="optKey">⌥</span>
+          <span class="kc sm" data-mod="shift">⇧</span>
+          <span class="kc sm" data-mod="command">⌘</span>
+        </div>
+        <div class="kbd-row" id="keyRowA"></div>
+        <div class="kbd-row" id="keyRowB"></div>
+        <p class="kbd-hint pulse" id="kbdHint">Hold <b>⌥</b> and press <b>Z</b> — or tap a key</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════  PROBLEM  ═══════════════════════════ -->
+<section id="problem">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">The 2-second tax</span>
+      <h2 class="h2" style="margin-top:16px">You switch apps 300 times a day.</h2>
+      <p class="lede">Every hold-and-hunt costs you two seconds and your train of thought.</p>
+    </div>
+
+    <div class="strip rv" id="strip">
+      <div class="pane">
+        <div class="tabrow"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><div class="selbox"></div></div>
+        <span class="pane-cap">⌘Tab roulette</span><span class="pane-count">3 presses</span>
+      </div>
+      <div class="pane">
+        <div class="mc"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="cursor wander"><svg viewBox="0 0 12 18" fill="#fff"><path d="M0 0l12 11h-6l-2 7z"/></svg></div>
+        <span class="pane-cap">Mission Control confetti</span><span class="pane-count">9 windows</span>
+      </div>
+      <div class="pane">
+        <div class="dock"><i></i><i></i><i></i><i class="target"></i><i></i><i></i></div>
+        <div class="cursor aim"><svg viewBox="0 0 12 18" fill="#fff"><path d="M0 0l12 11h-6l-2 7z"/></svg></div>
+        <span class="pane-cap">Dock archery</span><span class="pane-count">1 miss</span>
+      </div>
+    </div>
+
+    <div class="math rv">
+      <span>300 switches</span><span>×</span><span>2 seconds</span><span>=</span><span class="hot">10 minutes a day, just aiming</span>
+    </div>
+    <p class="snapline" id="snapline">Or: <em>one chord.</em></p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  PIPELINE  ═══════════════════════════ -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">How it works</span>
+      <h2 class="h2" style="margin-top:16px">Three steps. Nothing to grant.</h2>
+      <p class="lede">KeyChord rides two native macOS APIs that have existed for decades — and skips every modern permission prompt.</p>
+    </div>
+
+    <div class="rail" id="rail">
+      <div class="packet"></div>
+      <div class="stage-card" style="--s:0">
+        <div class="stage-num">STAGE 01</div>
+        <h3>Press</h3>
+        <p>A Carbon global hot key fires. The system hands KeyChord one event — it never watches your keyboard.</p>
+        <div class="stage-vis"><span class="kc sm">⌥</span><span class="kc sm">Z</span></div>
+      </div>
+      <div class="stage-card" style="--s:1">
+        <div class="stage-num">STAGE 02</div>
+        <h3>Resolve</h3>
+        <p>The chord maps to a bundle identifier, matched against running apps in memory.</p>
+        <div class="stage-vis"><span class="bid">com.microsoft.VSCode<span class="ok">✓ running</span></span></div>
+      </div>
+      <div class="stage-card" style="--s:2">
+        <div class="stage-num">STAGE 03</div>
+        <h3>Activate</h3>
+        <p>AppKit brings every window of that app forward. Press again and it hides.</p>
+        <div class="stage-vis"><div class="mini-stack"><i></i><i></i><i></i></div></div>
+      </div>
+    </div>
+
+    <div class="punch rv">
+      <h3>Notice what's missing.</h3>
+      <p><s>Event tap</s> &nbsp;·&nbsp; <s>Accessibility tree</s> &nbsp;·&nbsp; <s>Screen recording</s> &nbsp;·&nbsp; <s>Apple Events</s></p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  PERMISSIONS  ═══════════════════════════ -->
+<section id="permissions">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">The trust wedge</span>
+      <h2 class="h2" style="margin-top:16px">Every other switcher asks for this.</h2>
+      <p class="lede">Accessibility access lets an app read every window, every field, and every keystroke on your Mac. KeyChord never asks — because the way it's built, it can't use it.</p>
+    </div>
+
+    <div class="perm-grid">
+      <div class="dialog-zone" id="dialogZone">
+        <div class="dialog" id="permDialog">
+          <div class="dico">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2.2"/><path d="M4 8.5h16M12 8.5v7m0 0-3.5 5.5M12 15.5l3.5 5.5"/></svg>
+          </div>
+          <h4>“Some App” would like to control this computer using accessibility features.</h4>
+          <p>Grant access to this application in Privacy &amp; Security settings, located in System Settings.</p>
+          <div class="drow"><span class="dbtn">Deny</span><span class="dbtn pri">Open System Settings</span></div>
+        </div>
+        <div class="stamp" id="permStamp">NOT REQUIRED</div>
+        <div class="after-note" id="afterNote">
+          <img src="assets/icon-180.png" alt="">
+          <b>KeyChord asks for none of it.</b>
+          <span>Install it, play a chord, done. There is no prompt, because there is nothing to grant.</span>
+        </div>
+      </div>
+
+      <ul class="permlist" id="permList">
+        <li style="--i:0"><span class="pico">✕</span><span class="pname">Accessibility</span><span class="pstat">NOT REQUIRED</span></li>
+        <li style="--i:1"><span class="pico">✕</span><span class="pname">Input Monitoring</span><span class="pstat">NOT REQUIRED</span></li>
+        <li style="--i:2"><span class="pico">✕</span><span class="pname">Screen Recording</span><span class="pstat">NOT REQUIRED</span></li>
+        <li style="--i:3"><span class="pico">✕</span><span class="pname">Full Disk Access</span><span class="pstat">NOT REQUIRED</span></li>
+        <li style="--i:4"><span class="pico">✕</span><span class="pname">Automation / Apple Events</span><span class="pstat">NOT REQUIRED</span></li>
+      </ul>
+    </div>
+
+    <div class="trio rv">
+      <div class="tcard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <div><b>Your config never leaves</b><span>~/Library/…/config.json · chmod 0600</span></div>
+      </div>
+      <div class="tcard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V7z"/><path d="m9 12 2 2 4-4"/></svg>
+        <div><b>Invalid config fails closed</b><span>Bad input → nothing registers, no crash</span></div>
+      </div>
+      <div class="tcard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18-6-6 6-6M15 6l6 6-6 6"/></svg>
+        <div><b>Read it yourself</b><span>~2,700 lines of Swift, on GitHub</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  CHORD SHEET  ═══════════════════════════ -->
+<section id="chordsheet">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">Your chord sheet</span>
+      <h2 class="h2" style="margin-top:16px">Fifteen apps. One modifier. Zero thinking.</h2>
+      <p class="lede">KeyChord ships with a starter sheet so it's useful the second it opens. Rewrite every note in the settings window.</p>
+    </div>
+
+    <div class="sheet rv" id="sheet">
+      <div class="staff" id="staff">
+        <div class="playhead"></div>
+      </div>
+    </div>
+
+    <div class="sheet-legend">
+      <span><i style="background:var(--amber)"></i>⌥ + key — your daily nine</span>
+      <span><i style="background:var(--cyan)"></i>⌥⇧ + key — the second voicing</span>
+      <span style="color:var(--dim-2)">Hover a note to hear it · up to 100 shortcuts</span>
+    </div>
+
+    <div class="voicing">
+      <div><b>Why one modifier wins</b><p>A single anchor key means your hand never re-poses. The letter carries the meaning — E for Editor, Q for Chat, 1 for Finder.</p></div>
+      <div><b>Why a second voicing</b><p>Add ⇧ and the same letters open a parallel set. Fifteen apps, one shape, no lookup table in your head.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  FEATURES  ═══════════════════════════ -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">What it does</span>
+      <h2 class="h2" style="margin-top:16px">Six behaviors. Hover to watch.</h2>
+    </div>
+
+    <div class="fgrid">
+      <div class="fcard">
+        <div class="fdemo"><div class="d-win"></div></div>
+        <h3>Press again to hide</h3><p>Same chord toggles the app away.</p>
+      </div>
+      <div class="fcard">
+        <div class="fdemo"><div class="d-dock"><i></i><i class="t"></i><i></i></div></div>
+        <h3>Launch if not running</h3><p>App closed? The chord opens it.</p>
+      </div>
+      <div class="fcard">
+        <div class="fdemo"><div class="d-multi"><i></i><i></i><i></i></div></div>
+        <h3>All windows, or just one</h3><p>Per-app. Bring the whole set forward.</p>
+      </div>
+      <div class="fcard">
+        <div class="fdemo"><div class="d-conf"><span class="d-chip">⌥E already assigned</span><span class="d-btn">Move to Obsidian</span></div></div>
+        <h3>Conflict detection</h3><p>Already taken? One click moves it.</p>
+      </div>
+      <div class="fcard">
+        <div class="fdemo"><div class="d-mb"><i></i><i class="t"></i><i></i></div><div class="d-dockbar"><i></i><i></i><i class="t"></i><i></i></div></div>
+        <h3>Menu bar, or invisible</h3><p>Hide the Dock icon. Hide everything.</p>
+      </div>
+      <div class="fcard">
+        <div class="fdemo">
+          <svg class="d-ring" width="52" height="52" viewBox="0 0 52 52"><circle class="bgc" cx="26" cy="26" r="21"/><circle class="fg" cx="26" cy="26" r="21"/></svg>
+          <span class="d-check">🎹</span>
+        </div>
+        <h3>Launch at login</h3><p>Always armed, from boot.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  COMPARE  ═══════════════════════════ -->
+<section id="compare">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">Compare</span>
+      <h2 class="h2" style="margin-top:16px">You could do this in Keyboard Maestro.</h2>
+      <p class="lede">You'd also run a full macro engine and hand over accessibility access — to press one key.</p>
+    </div>
+
+    <div class="tablewrap rv" id="tablewrap">
+      <table>
+        <thead><tr><th></th><th class="col-key" style="text-align:center">KeyChord</th><th style="text-align:center">Keyboard Maestro</th><th style="text-align:center">Raycast</th><th style="text-align:center">⌘Tab</th></tr></thead>
+        <tbody>
+          <tr style="--r:0">
+            <th>Accessibility permission</th>
+            <td class="col-key"><svg class="mark good" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>Not required</td>
+            <td>Required</td><td>Required for window control</td><td>Built in</td>
+          </tr>
+          <tr style="--r:1">
+            <th>Dedicated chord per app</th>
+            <td class="col-key"><svg class="mark good" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>Yes</td>
+            <td>Via macros</td><td>Via hotkeys</td>
+            <td><svg class="mark bad" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>No</td>
+          </tr>
+          <tr style="--r:2">
+            <th>Press again to hide</th>
+            <td class="col-key"><svg class="mark good" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>Built in</td>
+            <td>Scripted manually</td>
+            <td><svg class="mark meh" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>Varies</td>
+            <td><svg class="mark bad" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>No</td>
+          </tr>
+          <tr style="--r:3">
+            <th>Runs as</th>
+            <td class="col-key">Menu-bar utility</td><td>Macro engine</td><td>Launcher platform</td><td>The OS</td>
+          </tr>
+          <tr style="--r:4">
+            <th>Download size</th>
+            <td class="col-key">2.4 MB</td><td>Large install</td><td>Large install</td><td>—</td>
+          </tr>
+          <tr style="--r:5">
+            <th>Price</th>
+            <td class="col-key">Free</td><td>Paid licence</td><td>Free tier + paid</td><td>Free</td>
+          </tr>
+          <tr style="--r:6">
+            <th>Source you can read</th>
+            <td class="col-key"><svg class="mark good" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>On GitHub</td>
+            <td><svg class="mark bad" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Closed</td>
+            <td><svg class="mark bad" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Closed</td>
+            <td><svg class="mark bad" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Closed</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tfoot-note">Comparison reflects each product's documented behaviour at the time of writing — check their sites for current details. KeyChord does one job; the others do many.</p>
+
+    <div class="migrate rv">
+      <div>
+        <h3>Coming from Keyboard Maestro?</h3>
+        <p>Both can hold the same hot key, which makes activation race. KeyChord detects the Maestro engine running and puts a warning right in its menu until you've switched your macro group off.</p>
+      </div>
+      <div class="menu-mock">
+        <div class="mi warn">⚠︎ Disable Keyboard Maestro's App switcher group</div>
+        <div class="sep"></div>
+        <div class="mi"><span>VS Code</span><kbd>⌥Z</kbd></div>
+        <div class="mi"><span>Chrome</span><kbd>⌥A</kbd></div>
+        <div class="mi"><span>Obsidian</span><kbd>⌥E</kbd></div>
+        <div class="sep"></div>
+        <div class="mi"><span>Settings…</span><kbd>⌘,</kbd></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  POWER  ═══════════════════════════ -->
+<section id="power">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">For power users</span>
+      <h2 class="h2" style="margin-top:16px">Configurable all the way down.</h2>
+      <p class="lede">One JSON file, six CLI flags, and a self-test built into the binary.</p>
+    </div>
+
+    <div class="split rv">
+      <div class="term" id="term">
+        <div class="pane-head"><span class="dots"><i style="background:#FF5F57"></i><i style="background:#FEBC2E"></i><i style="background:#28C840"></i></span><span>zsh — KeyChord</span></div>
+        <div class="term-body" id="termBody"></div>
+      </div>
+
+      <div class="jsonp">
+        <div class="pane-head"><span class="dots"><i></i><i></i><i></i></span><span>config.json</span></div>
+        <div class="json-body">
+<span class="jl"><span class="punc">{</span></span>
+<span class="jl">  <span class="k">"id"</span><span class="punc">:</span> <span class="s">"obsidian"</span><span class="punc">,</span></span>
+<span class="jl">  <span class="k">"name"</span><span class="punc">:</span> <span class="s">"Obsidian"</span><span class="punc">,</span></span>
+<span class="jl">  <span class="k">"bundleIdentifier"</span><span class="punc">:</span> <span class="s">"md.obsidian"</span><span class="punc">,</span><span class="tip">The app's bundle ID — how macOS names an app, independent of where it lives on disk.</span></span>
+<span class="jl">  <span class="k">"key"</span><span class="punc">:</span> <span class="s">"e"</span><span class="punc">,</span></span>
+<span class="jl">  <span class="k">"modifiers"</span><span class="punc">:</span> <span class="punc">[</span><span class="s">"option"</span><span class="punc">],</span><span class="tip">Any mix of command, control, option and shift. At least one is required.</span></span>
+<span class="jl">  <span class="k">"enabled"</span><span class="punc">:</span> <span class="b">true</span><span class="punc">,</span></span>
+<span class="jl">  <span class="k">"launchIfNeeded"</span><span class="punc">:</span> <span class="b">true</span><span class="punc">,</span><span class="tip">If the app isn't running, the chord launches it instead of doing nothing.</span></span>
+<span class="jl">  <span class="k">"hideWhenFrontmost"</span><span class="punc">:</span> <span class="b">true</span><span class="punc">,</span><span class="tip">Press the chord while the app is already in front and it hides. This is the toggle.</span></span>
+<span class="jl">  <span class="k">"activateAllWindows"</span><span class="punc">:</span> <span class="b">true</span></span>
+<span class="jl"><span class="punc">}</span><span class="tip up">Every field is validated before a single hot key registers. Malformed config fails closed.</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flags">
+      <span class="flag">--version</span><span class="flag">--probe-hotkeys</span><span class="flag">--validate-config</span>
+      <span class="flag">--print-default-config</span><span class="flag">--self-test</span><span class="flag">--show-settings</span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  SETUP  ═══════════════════════════ -->
+<section id="setup">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">Setup</span>
+      <h2 class="h2" style="margin-top:16px">Sixty seconds to muscle memory.</h2>
+    </div>
+
+    <div class="steps rv" id="steps">
+      <div class="step">
+        <div class="n">1</div><h3>Drag to Applications</h3><p>2.4 MB disk image. No installer, no daemon.</p>
+        <div class="step-vis"><div class="dmg"><span class="ico"></span><span class="folder"></span></div></div>
+      </div>
+      <div class="step">
+        <div class="n">2</div><h3>Pick your apps</h3><p>Add a row, press the chord you want. It records it.</p>
+        <div class="step-vis">
+          <div class="recorder">
+            <div class="rrow" style="--r-accent:#4C8DF6"><span class="ri"></span><span class="rn">Chrome</span><span class="rk">⌥A</span></div>
+            <div class="rrow rec" style="--r-accent:#7C5CE6"><span class="ri"></span><span class="rn">Obsidian</span><span class="rk">⌥E</span></div>
+            <div class="rrow" style="--r-accent:#22A06B"><span class="ri"></span><span class="rn">Warp</span><span class="rk">⌥2</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="n">3</div><h3>Play</h3><p>Your hands learn it in an afternoon and never forget.</p>
+        <div class="step-vis"><div class="mini-play"><div class="kcm"><span class="kc sm">⌥</span><span class="kc sm">Z</span></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  STATS  ═══════════════════════════ -->
+<section id="see">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="eyebrow">By the numbers</span>
+      <h2 class="h2" style="margin-top:16px">Small on purpose.</h2>
+      <p class="lede">One job, done natively, with nothing running in the background that you didn't ask for.</p>
+    </div>
+    <div class="stats rv">
+      <div class="stat"><b>2.4 MB</b><span>DOWNLOAD</span></div>
+      <div class="stat"><b>0</b><span>PERMISSIONS</span></div>
+      <div class="stat"><b>100</b><span>MAX SHORTCUTS</span></div>
+      <div class="stat"><b>Swift 6.2</b><span>NATIVE, NO ELECTRON</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  FAQ  ═══════════════════════════ -->
+<section id="faq">
+  <div class="wrap faq">
+    <div class="sec-head center rv">
+      <span class="eyebrow">Questions</span>
+      <h2 class="h2" style="margin-top:16px">The honest answers.</h2>
+    </div>
+    <div class="rv">
+      <details open>
+        <summary>Does it really not need Accessibility permission?</summary>
+        <p>Yes. KeyChord registers hot keys through Carbon's <code>RegisterEventHotKey</code>, where macOS delivers one event for the exact combination you registered, and brings apps forward through AppKit's activation API. Neither route can observe other keystrokes or read other apps' windows, so there is nothing for macOS to gate behind a permission prompt.</p>
+      </details>
+      <details>
+        <summary>What if my chord is already used by macOS?</summary>
+        <p>Registration simply fails for that one chord rather than fighting the system. Run <code>KeyChord --probe-hotkeys</code> to see exactly which of your chords registered and which are taken. Inside the app, assigning a chord that another app already owns opens a dialog that moves it in one click.</p>
+      </details>
+      <details>
+        <summary>Is it notarized? What happens on first launch?</summary>
+        <p>Not yet — current builds are signed with a local development identity, so Gatekeeper will warn you the first time. Right-click the app in Applications and choose <b>Open</b>, then confirm; macOS remembers your choice from then on. If you'd rather not trust a binary, clone the repo and run <code>./scripts/package-app.sh</code> to build it yourself.</p>
+      </details>
+      <details>
+        <summary>Apple Silicon and Intel?</summary>
+        <p>Both, on macOS 14 Sonoma or later. It's a native Swift 6.2 binary — no Electron, no runtime to install.</p>
+      </details>
+      <details>
+        <summary>Can I hide it completely?</summary>
+        <p>Yes. The Dock icon and the menu-bar icon are independent toggles, so KeyChord can run entirely invisibly. Turn on launch at login and you'll forget it's there until you play a chord.</p>
+      </details>
+      <details>
+        <summary>What does it cost?</summary>
+        <p>Nothing. It's free to download and free to keep, and the source is on GitHub. If it saves you those ten minutes a day, you can sponsor its development — that's the whole business model.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════  FINAL CTA  ═══════════════════════════ -->
+<section id="cta">
+  <div class="wrap">
+    <div class="cta-keys">
+      <span class="kc" style="--i:0">⌥</span><span class="kc" style="--i:1">K</span><span class="kc" style="--i:2">E</span><span class="kc" style="--i:3">Y</span>
+    </div>
+    <h2 class="h2">Play your first chord.</h2>
+    <p class="lede center" style="margin:16px auto 30px">Download it, map three apps, and see if your hands go back.</p>
+    <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.1.1/KeyChord-v1.1.1.dmg">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
+      Download KeyChord
+    </a>
+    <p class="cta-note">v1.1.1 · 2.4 MB · macOS 14+ · <b>Free</b> · no permissions required</p>
+    <div>
+      <a class="sponsor" href="https://github.com/sponsors/mxggle">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-4.6-8-10a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 11c0 5.4-8 10-8 10z"/></svg>
+        Free forever — sponsor it if it earns a place in your hands
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="brand" href="#hero" style="color:var(--text)"><img src="assets/icon-180.png" alt="">KeyChord</a>
+      <a href="https://github.com/mxggle/key-chord">Source</a>
+      <a href="https://github.com/mxggle/key-chord/releases">Releases</a>
+      <a href="https://github.com/mxggle/key-chord/issues">Report an issue</a>
+      <a href="https://github.com/sponsors/mxggle">Sponsor</a>
+      <span class="sp">© 2026 KeyChord</span>
+    </div>
+    <p class="legal">KeyChord is an independent project and is not affiliated with, endorsed by, or sponsored by Apple, Stairways Software, Raycast, or any other company named on this page. Application names and marks belong to their respective owners.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ══════════════════════  DATA  ══════════════════════ */
+var APPS = [
+  {id:"finder",   name:"Finder",   key:"1", code:"Digit1", accent:"#4CA6F5", kind:"files",   note:261.63, sheet:0.24},
+  {id:"warp",     name:"Warp",     key:"2", code:"Digit2", accent:"#22A06B", kind:"term",    note:293.66, sheet:0.62},
+  {id:"telegram", name:"Telegram", key:"3", code:"Digit3", accent:"#3AA8E4", kind:"chat",    note:329.63, sheet:0.40},
+  {id:"chrome",   name:"Chrome",   key:"A", code:"KeyA",   accent:"#F2A93B", kind:"browser", note:349.23, sheet:0.16},
+  {id:"obsidian", name:"Obsidian", key:"E", code:"KeyE",   accent:"#8B5CF6", kind:"notes",   note:392.00, sheet:0.50},
+  {id:"vscode",   name:"VS Code",  key:"Z", code:"KeyZ",   accent:"#3EA0F0", kind:"code",    note:440.00, sheet:0.72}
+];
+var byCode = {}, byId = {};
+APPS.forEach(function(a){ byCode[a.code]=a; byId[a.id]=a; });
+
+/* ══════════════════════  SOUND  ══════════════════════ */
+var audio = null, soundOn = false;
+try { soundOn = localStorage.getItem("kc-sound") === "1"; } catch(e){}
+function tone(freq){
+  if(!soundOn || !freq) return;
+  try{
+    if(!audio) audio = new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state === "suspended") audio.resume();
+    var t = audio.currentTime;
+    var o = audio.createOscillator(), g = audio.createGain();
+    o.type = "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.14, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+    o.connect(g); g.connect(audio.destination);
+    o.start(t); o.stop(t + 0.9);
+  }catch(e){}
+}
+var soundBtn = document.getElementById("soundBtn"),
+    soundLabel = document.getElementById("soundLabel");
+function paintSound(){
+  soundBtn.classList.toggle("on", soundOn);
+  soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  soundLabel.textContent = soundOn ? "SOUND ON" : "SOUND OFF";
+}
+soundBtn.addEventListener("click", function(){
+  soundOn = !soundOn;
+  try { localStorage.setItem("kc-sound", soundOn ? "1" : "0"); } catch(e){}
+  paintSound();
+  if(soundOn) tone(392.00);
+});
+paintSound();
+
+/* ══════════════════════  WINDOWS  ══════════════════════ */
+var bodies = {
+  code:    '<div class="ln w40 acc"></div><div class="ln w76"></div><div class="ln w62"></div><div class="ln w28 acc"></div><div class="ln w52"></div>',
+  browser: '<div class="chip-row"><span class="chipx acc"></span></div><div class="ln w76"></div><div class="ln w62"></div><div class="ln w40"></div>',
+  notes:   '<div class="ln w40 acc"></div><div class="ln w62"></div><div class="ln w76"></div><div class="ln w52"></div>',
+  term:    '<div class="ln w28 acc"></div><div class="ln w62"></div><div class="ln w40"></div><div class="ln w52 acc"></div>',
+  files:   '<div class="chip-row"><span class="chipx"></span><span class="chipx acc"></span><span class="chipx"></span></div><div class="ln w62"></div><div class="ln w40"></div>',
+  chat:    '<div class="ln w52"></div><div class="ln w28 acc"></div><div class="ln w62"></div><div class="ln w40 acc"></div>'
+};
+var layer = document.getElementById("winLayer");
+var els = {};
+APPS.forEach(function(a){
+  var w = document.createElement("div");
+  w.className = "win";
+  w.style.setProperty("--w-accent", a.accent);
+  w.innerHTML =
+    '<div class="win-bar"><span class="dots"><i></i><i></i><i></i></span>' +
+    '<span class="win-title">' + a.name + '</span></div>' +
+    '<div class="win-body">' + bodies[a.kind] + '</div>' +
+    '<span class="badge-app">' + a.name.charAt(0) + '</span>';
+  layer.appendChild(w);
+  els[a.id] = w;
+});
+
+var order = ["vscode","chrome","obsidian","warp","telegram","finder"];
+var hidden = {};
+
+function render(){
+  var depth = 0;
+  order.forEach(function(id){
+    var el = els[id], isHidden = !!hidden[id];
+    if(isHidden){
+      el.className = "win";
+      el.style.transform = "translate3d(0,18px,0) scale(.95)";
+      el.style.opacity = "0";
+      el.style.filter = "blur(3px)";
+      el.style.zIndex = "0";
+      return;
+    }
+    var d = depth++;
+    el.className = "win" + (d === 0 ? " front" : "");
+    el.style.transform = "translate3d(" + (d*34) + "px," + (d*-21) + "px,0) scale(" + (1 - d*0.05) + ")";
+    el.style.opacity = d > 3 ? "0" : String(1 - d*0.2);
+    el.style.filter = "blur(" + (d*1.1) + "px) saturate(" + (1 - d*0.2) + ")";
+    el.style.zIndex = String(20 - d);
+  });
+}
+
+var flash = document.getElementById("flash"),
+    flashChord = document.getElementById("flashChord"),
+    flashTo = document.getElementById("flashTo"),
+    flashTimer;
+function showFlash(chord, label, isHide){
+  flashChord.textContent = chord;
+  flashTo.textContent = label;
+  flash.classList.toggle("hide-mode", !!isHide);
+  flash.classList.add("show");
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(function(){ flash.classList.remove("show"); }, 1250);
+}
+
+var screen = document.getElementById("screen");
+function ripple(fromEl){
+  if(reduce) return;
+  var sr = screen.getBoundingClientRect(), kr = fromEl.getBoundingClientRect();
+  var r = document.createElement("div");
+  r.className = "ripple";
+  r.style.left = (kr.left + kr.width/2 - sr.left) + "px";
+  r.style.top  = (sr.height - 6) + "px";
+  screen.appendChild(r);
+  setTimeout(function(){ r.remove(); }, 760);
+}
+
+function fire(app, capEl){
+  var isFrontMost = (function(){
+    for(var i=0;i<order.length;i++){ if(!hidden[order[i]]) return order[i] === app.id; }
+    return false;
+  })();
+
+  if(isFrontMost){
+    hidden[app.id] = true;
+    order = order.filter(function(id){ return id !== app.id; }).concat([app.id]);
+    showFlash("⌥" + app.key, "hide " + app.name, true);
+  } else {
+    delete hidden[app.id];
+    order = [app.id].concat(order.filter(function(id){ return id !== app.id; }));
+    showFlash("⌥" + app.key, app.name, false);
+  }
+  render();
+  tone(app.note);
+  if(capEl) ripple(capEl);
+}
+
+/* ══════════════════════  KEYBOARD  ══════════════════════ */
+var rowA = document.getElementById("keyRowA"),
+    rowB = document.getElementById("keyRowB"),
+    caps = {};
+var layout = [
+  [{k:"1",app:"finder"},{k:"2",app:"warp"},{k:"3",app:"telegram"},{k:"4"},{k:"5"}],
+  [{k:"Q"},{k:"A",app:"chrome"},{k:"E",app:"obsidian"},{k:"Z",app:"vscode"},{k:"X"}]
+];
+layout.forEach(function(row, ri){
+  var host = ri === 0 ? rowA : rowB;
+  row.forEach(function(spec){
+    var el = document.createElement(spec.app ? "button" : "span");
+    el.className = "kc";
+    el.textContent = spec.k;
+    if(spec.app){
+      var a = byId[spec.app];
+      el.setAttribute("data-app", spec.app);
+      el.setAttribute("type","button");
+      el.setAttribute("aria-label", "Switch to " + a.name + " with option " + spec.k);
+      el.style.setProperty("--cap-accent", a.accent);
+      el.insertAdjacentHTML("beforeend", '<span class="cap-icon"></span>');
+      caps[spec.app] = el;
+      el.addEventListener("click", function(){
+        interacted();
+        press(el);
+        fire(a, el);
+      });
+    } else {
+      el.style.opacity = ".42";
+    }
+    host.appendChild(el);
+  });
+});
+
+function press(el){
+  el.classList.add("down");
+  setTimeout(function(){ el.classList.remove("down"); }, 130);
+}
+var optKey = document.getElementById("optKey");
+function arm(on){
+  optKey.classList.toggle("lit", on);
+  optKey.classList.toggle("down", on);
+  APPS.forEach(function(a, i){
+    var el = caps[a.id];
+    if(!el) return;
+    if(on){ setTimeout(function(){ el.classList.add("lit"); }, reduce ? 0 : i*38); }
+    else { el.classList.remove("lit"); }
+  });
+}
+
+var hint = document.getElementById("kbdHint"), didInteract = false;
+function interacted(){
+  if(didInteract) return;
+  didInteract = true;
+  clearInterval(idleTimer);
+  hint.classList.remove("pulse");
+  hint.innerHTML = "Nice. Press it again to <b>hide</b> the app.";
+}
+
+window.addEventListener("keydown", function(e){
+  if(e.key === "Alt" || e.altKey) arm(true);
+  var app = byCode[e.code];
+  if(app && e.altKey && !e.metaKey && !e.ctrlKey){
+    e.preventDefault();
+    interacted();
+    var cap = caps[app.id];
+    if(cap) press(cap);
+    fire(app, cap);
+  }
+});
+window.addEventListener("keyup", function(e){
+  if(e.key === "Alt" || !e.altKey) arm(false);
+});
+window.addEventListener("blur", function(){ arm(false); });
+
+/* idle attractor */
+var demoSeq = ["vscode","warp","chrome","obsidian","vscode","vscode"], demoAt = 0, idleTimer;
+function idleStep(){
+  if(didInteract) return;
+  var a = byId[demoSeq[demoAt % demoSeq.length]];
+  demoAt++;
+  var cap = caps[a.id];
+  if(cap){ cap.classList.add("ghost"); setTimeout(function(){ cap.classList.remove("ghost"); }, 520); }
+  fire(a, cap);
+}
+render();
+if(!reduce){
+  idleTimer = setInterval(idleStep, 3600);
+  setTimeout(function(){ if(!didInteract) idleStep(); }, 1600);
+}
+
+/* ══════════════════════  CHORD SHEET  ══════════════════════ */
+var DEFAULTS = [
+  {n:"Finder",          k:"⌥1", v:1, a:"#4CA6F5", f:261.63},
+  {n:"Warp",            k:"⌥2", v:1, a:"#22A06B", f:293.66},
+  {n:"Telegram",        k:"⌥3", v:1, a:"#3AA8E4", f:329.63},
+  {n:"Chrome",          k:"⌥A", v:1, a:"#F2A93B", f:349.23},
+  {n:"Codex",           k:"⌥C", v:1, a:"#8EA0B4", f:392.00},
+  {n:"Obsidian",        k:"⌥E", v:1, a:"#8B5CF6", f:415.30},
+  {n:"Activity Monitor",k:"⌥L", v:1, a:"#6B7280", f:440.00},
+  {n:"ChatGPT",         k:"⌥Q", v:1, a:"#10A37F", f:466.16},
+  {n:"Hermes",          k:"⌥R", v:1, a:"#C4703B", f:493.88},
+  {n:"VS Code",         k:"⌥Z", v:1, a:"#3EA0F0", f:523.25},
+  {n:"Claude",          k:"⌥X", v:1, a:"#D97757", f:554.37},
+  {n:"Antigravity",     k:"⌥⇧C",v:2, a:"#6EE7F9", f:587.33},
+  {n:"Notion",          k:"⌥⇧E",v:2, a:"#9CA3AF", f:622.25},
+  {n:"LINE",            k:"⌥⇧Q",v:2, a:"#4ADE80", f:659.25},
+  {n:"WeChat",          k:"⌥⇧W",v:2, a:"#34D399", f:698.46}
+];
+var staff = document.getElementById("staff");
+for(var i=0;i<5;i++){
+  var l = document.createElement("div");
+  l.className = "line";
+  l.style.top = (26 + i*22) + "px";
+  staff.appendChild(l);
+}
+DEFAULTS.forEach(function(d, idx){
+  var b = document.createElement("button");
+  b.className = "note";
+  b.type = "button";
+  b.style.setProperty("--n-accent", d.a);
+  b.style.setProperty("--n-voice", d.v === 1 ? "#E8A33D" : "#6EE7F9");
+  b.style.left = (3.5 + idx*6.6) + "%";
+  b.style.top = (d.v === 1 ? 26 + (idx % 4) * 22 : 92 + (idx % 2) * 22) + "px";
+  b.setAttribute("aria-label", d.n + " — " + d.k);
+  b.innerHTML = '<span class="stem"></span><span class="head">' + d.n.charAt(0) + '</span><span class="lbl">' + d.k + '</span>';
+  var ping = function(){
+    tone(d.f);
+    b.classList.add("ping");
+    setTimeout(function(){ b.classList.remove("ping"); }, 560);
+  };
+  b.addEventListener("mouseenter", function(){ tone(d.f); });
+  b.addEventListener("click", ping);
+  b.addEventListener("focus", ping);
+  staff.appendChild(b);
+});
+
+/* ══════════════════════  TERMINAL TYPEWRITER  ══════════════════════ */
+var TERM = [
+  {t:"$ ", c:"p"}, {t:"KeyChord --probe-hotkeys\n"},
+  {t:"✓", c:"ok"}, {t:"  ⌥Z  VS Code           registered\n"},
+  {t:"✓", c:"ok"}, {t:"  ⌥A  Chrome            registered\n"},
+  {t:"✓", c:"ok"}, {t:"  ⌥E  Obsidian          registered\n"},
+  {t:"✗", c:"no"}, {t:"  ⌥␣  Spotlight         "}, {t:"taken by system\n", c:"dimx"},
+  {t:"\n"},
+  {t:"$ ", c:"p"}, {t:"KeyChord --self-test\n"},
+  {t:"All self-tests passed.\n", c:"ok"},
+  {t:"\n"},
+  {t:"$ ", c:"p"}, {t:"KeyChord --version\n"},
+  {t:"KeyChord v1.1.1 (build 3)\n", c:"dimx"}
+];
+var termBody = document.getElementById("termBody"), termRan = false;
+function runTerm(){
+  if(termRan) return;
+  termRan = true;
+  if(reduce){
+    termBody.innerHTML = TERM.map(function(s){
+      return s.c ? '<span class="' + s.c + '">' + s.t + '</span>' : s.t;
+    }).join("") + '<span class="caret"></span>';
+    return;
+  }
+  var si = 0, ci = 0, cur = null;
+  termBody.innerHTML = "";
+  var caret = document.createElement("span");
+  caret.className = "caret";
+  termBody.appendChild(caret);
+  (function step(){
+    if(si >= TERM.length) return;
+    var seg = TERM[si];
+    if(ci === 0){
+      cur = document.createElement("span");
+      if(seg.c) cur.className = seg.c;
+      termBody.insertBefore(cur, caret);
+    }
+    cur.textContent += seg.t.charAt(ci);
+    ci++;
+    if(ci >= seg.t.length){ si++; ci = 0; }
+    setTimeout(step, seg.t.charAt(ci-1) === "\n" ? 190 : 17);
+  })();
+}
+
+/* ══════════════════════  SCROLL REVEALS  ══════════════════════ */
+var hasIO = "IntersectionObserver" in window;
+if(!hasIO){
+  /* No observer support: show everything rather than hide the page. */
+  document.documentElement.classList.remove("js");
+  document.getElementById("permList").classList.add("go");
+  document.getElementById("afterNote").classList.add("show");
+  document.getElementById("permDialog").classList.add("gone");
+  runTerm();
+}
+var io = hasIO && new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    if(!en.isIntersecting) return;
+    var el = en.target;
+    el.classList.add("in-view");
+    if(el.id === "term") runTerm();
+    if(el.id === "permissions") runPermissions();
+    if(el.id === "rail"){
+      var cards = el.querySelectorAll(".stage-card");
+      cards.forEach(function(c, i){
+        setTimeout(function(){ c.classList.add("on"); }, 400 + i*640);
+        setTimeout(function(){ c.classList.remove("on"); }, 1000 + i*640);
+      });
+    }
+    io.unobserve(el);
+  });
+}, {threshold:.22, rootMargin:"0px 0px -8% 0px"});
+
+if(hasIO){
+  document.querySelectorAll(".rv,#strip,#rail,#term,#permissions,#sheet,#steps,#tablewrap,#snapline,#cta")
+    .forEach(function(el){ io.observe(el); });
+}
+
+/* permission dialog sequence */
+var permRan = false;
+function runPermissions(){
+  if(permRan) return;
+  permRan = true;
+  var stamp = document.getElementById("permStamp"),
+      dialog = document.getElementById("permDialog"),
+      list = document.getElementById("permList"),
+      after = document.getElementById("afterNote");
+  if(reduce){ dialog.classList.add("gone"); list.classList.add("go"); after.classList.add("show"); return; }
+  setTimeout(function(){ stamp.classList.add("hit"); }, 480);
+  setTimeout(function(){ dialog.classList.add("gone"); }, 1250);
+  setTimeout(function(){ list.classList.add("go"); }, 1500);
+  setTimeout(function(){ stamp.style.opacity = "0"; stamp.style.transform = "rotate(-13deg) scale(1.25)"; }, 2200);
+  setTimeout(function(){ after.classList.add("show"); }, 2500);
+}
+
+/* feature cards: hover on pointer devices, in-view on touch */
+var cards = document.querySelectorAll(".fcard");
+var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+cards.forEach(function(c, ci){
+  if(!hasIO){ c.classList.add("play"); return; }
+  if(finePointer){
+    /* play once as the card arrives so the grid is alive before anyone hovers */
+    var introDone = false;
+    new IntersectionObserver(function(en, obs){
+      en.forEach(function(x){
+        if(!x.isIntersecting || introDone) return;
+        introDone = true;
+        setTimeout(function(){ c.classList.add("play"); }, ci*140);
+        setTimeout(function(){ if(!c.matches(":hover")) c.classList.remove("play"); }, 3400 + ci*140);
+        obs.disconnect();
+      });
+    }, {threshold:.55}).observe(c);
+    c.addEventListener("mouseenter", function(){ c.classList.add("play"); });
+    c.addEventListener("mouseleave", function(){ c.classList.remove("play"); });
+    c.addEventListener("mousemove", function(e){
+      var r = c.getBoundingClientRect();
+      c.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      c.style.setProperty("--my", (e.clientY - r.top) + "px");
+    });
+  } else {
+    new IntersectionObserver(function(en){
+      en.forEach(function(x){ c.classList.toggle("play", x.isIntersecting); });
+    }, {threshold:.5}).observe(c);
+  }
+});
+
+/* nav */
+var nav = document.getElementById("nav");
+function onScroll(){ nav.classList.toggle("stuck", window.scrollY > 90); }
+window.addEventListener("scroll", onScroll, {passive:true});
+onScroll();
+})();
+</script>
+</body>
+</html>
