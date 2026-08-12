@@ -79,13 +79,22 @@ final class ApplicationSwitcher {
                 didActivate = application.activateFrontWindow()
             }
             NSLog("KeyChord direct activation result for %@: %d", shortcut.name, didActivate ? 1 : 0)
-            if !didActivate {
+            if didActivate {
+                NSLog(
+                    "KeyChord refreshing %@ through NSWorkspace to reopen closed windows",
+                    shortcut.bundleIdentifier
+                )
+            } else {
                 NSLog(
                     "KeyChord activation was refused for %@; retrying through NSWorkspace",
                     shortcut.bundleIdentifier
                 )
-                workspace.openApplication(bundleIdentifier: shortcut.bundleIdentifier)
             }
+            // Direct activation can succeed by changing only the menu bar when
+            // an app's last window was closed. Launch Services follows the same
+            // reopen contract as clicking the Dock icon: existing windows stay
+            // intact, while a windowless process gets a chance to create one.
+            workspace.openApplication(bundleIdentifier: shortcut.bundleIdentifier)
             return
         }
 

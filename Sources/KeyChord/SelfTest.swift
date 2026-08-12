@@ -171,8 +171,10 @@ enum SelfTest {
         let hiddenWorkspace = FakeWorkspace(applications: [hiddenApplication])
         ApplicationSwitcher(workspace: hiddenWorkspace).perform(makeShortcut())
         check(
-            hiddenApplication.unhideCount == 1 && hiddenApplication.activateCount == 1,
-            "hidden app is unhidden and activated",
+            hiddenApplication.unhideCount == 1
+                && hiddenApplication.activateCount == 1
+                && hiddenWorkspace.openedBundleIdentifiers == ["com.example.target"],
+            "hidden app is unhidden, activated, and reopened through the workspace",
             failures: &failures
         )
 
@@ -183,7 +185,8 @@ enum SelfTest {
         ApplicationSwitcher(workspace: frontWindowWorkspace).perform(frontWindowShortcut)
         check(
             frontWindowApplication.frontWindowActivationCount == 1
-                && frontWindowApplication.allWindowsActivationCount == 0,
+                && frontWindowApplication.allWindowsActivationCount == 0
+                && frontWindowWorkspace.openedBundleIdentifiers == ["com.example.target"],
             "front-window-only activation is respected",
             failures: &failures
         )
@@ -198,6 +201,16 @@ enum SelfTest {
         check(
             refusedWorkspace.openedBundleIdentifiers == ["com.example.target"],
             "failed direct activation retries through the workspace",
+            failures: &failures
+        )
+
+        let inactiveApplication = FakeRunningApplication(isActive: false, isHidden: false)
+        let inactiveWorkspace = FakeWorkspace(applications: [inactiveApplication])
+        ApplicationSwitcher(workspace: inactiveWorkspace).perform(makeShortcut())
+        check(
+            inactiveWorkspace.openedBundleIdentifiers == ["com.example.target"]
+                && inactiveApplication.activateCount == 1,
+            "inactive app uses direct activation followed by a workspace reopen",
             failures: &failures
         )
 
@@ -290,7 +303,11 @@ private final class FakeRunningApplication: RunningApplicationControlling {
     var frontWindowActivationCount = 0
     let activationSucceeds: Bool
 
-    init(isActive: Bool, isHidden: Bool, activationSucceeds: Bool = true) {
+    init(
+        isActive: Bool,
+        isHidden: Bool,
+        activationSucceeds: Bool = true
+    ) {
         self.isActive = isActive
         self.isHidden = isHidden
         self.activationSucceeds = activationSucceeds
