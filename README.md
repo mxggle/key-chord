@@ -4,7 +4,7 @@
 
 # KeyChord
 
-[![Version](https://img.shields.io/badge/version-1.1.1-blue.svg)](packaging/Info.plist)
+[![Version](https://img.shields.io/badge/version-1.1.2-blue.svg)](packaging/Info.plist)
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-apple.svg)](Package.swift)
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](Package.swift)
 
@@ -154,7 +154,7 @@ KeyChord includes utility flags for automation, diagnostics, and testing:
 ```bash
 # Check version
 KeyChord --version
-# Output: KeyChord v1.1.1 (build 3)
+# Output: KeyChord v1.1.2 (build 4)
 
 # Test shortcut registration for system conflicts
 KeyChord --probe-hotkeys
@@ -215,7 +215,11 @@ swift run KeyChord --self-test
 
 ## 📄 Versioning
 
-Current Version: **`1.1.1`** (Build `3`)
+Current Version: **`1.1.2`** (Build `4`)
+
+Changes in **v1.1.2**:
+- Reopen a window when activating a running app whose windows were all closed, matching the behaviour of clicking its Dock icon.
+- Added self-test coverage for the workspace reopen path.
 
 Changes in **v1.1.1**:
 - Added an immediate conflict dialog when assigning a shortcut already used by another app.
