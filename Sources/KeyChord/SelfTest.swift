@@ -149,9 +149,10 @@ enum SelfTest {
 
         let activeApplication = FakeRunningApplication(isActive: true, isHidden: false)
         let activeWorkspace = FakeWorkspace(applications: [activeApplication])
-        ApplicationSwitcher(workspace: activeWorkspace).perform(makeShortcut())
+        let hideOutcome = ApplicationSwitcher(workspace: activeWorkspace).perform(makeShortcut())
         check(
-            activeApplication.hideCount == 1 && activeApplication.activateCount == 0,
+            activeApplication.hideCount == 1 && activeApplication.activateCount == 0
+                && hideOutcome == .hidden,
             "frontmost app is hidden",
             failures: &failures
         )
@@ -160,9 +161,10 @@ enum SelfTest {
         let leaveActiveWorkspace = FakeWorkspace(applications: [leaveActiveApplication])
         var leaveActiveShortcut = makeShortcut()
         leaveActiveShortcut.hideWhenFrontmost = false
-        ApplicationSwitcher(workspace: leaveActiveWorkspace).perform(leaveActiveShortcut)
+        let leaveActiveOutcome = ApplicationSwitcher(workspace: leaveActiveWorkspace)
+            .perform(leaveActiveShortcut)
         check(
-            leaveActiveApplication.hideCount == 0,
+            leaveActiveApplication.hideCount == 0 && leaveActiveOutcome == .ignored,
             "frontmost app remains visible when hiding is disabled",
             failures: &failures
         )
@@ -215,24 +217,210 @@ enum SelfTest {
         )
 
         let stoppedWorkspace = FakeWorkspace(applications: [])
-        ApplicationSwitcher(workspace: stoppedWorkspace).perform(
+        let stoppedOutcome = ApplicationSwitcher(workspace: stoppedWorkspace).perform(
             makeShortcut(launchIfNeeded: false)
         )
         check(
-            stoppedWorkspace.openedBundleIdentifiers.isEmpty,
+            stoppedWorkspace.openedBundleIdentifiers.isEmpty && stoppedOutcome == .ignored,
             "stopped app remains stopped by default",
             failures: &failures
         )
 
         let launchWorkspace = FakeWorkspace(applications: [])
-        ApplicationSwitcher(workspace: launchWorkspace).perform(
+        let launchOutcome = ApplicationSwitcher(workspace: launchWorkspace).perform(
             makeShortcut(launchIfNeeded: true)
         )
         check(
-            launchWorkspace.openedBundleIdentifiers == ["com.example.target"],
+            launchWorkspace.openedBundleIdentifiers == ["com.example.target"]
+                && launchOutcome == .launched,
             "stopped app launches when configured",
             failures: &failures
         )
+
+        check(
+            !SwitchOutcome.ignored.countsAsSwitch
+                && SwitchOutcome.activated.countsAsSwitch
+                && SwitchOutcome.hidden.countsAsSwitch
+                && SwitchOutcome.launched.countsAsSwitch,
+            "only presses that moved something count as a switch",
+            failures: &failures
+        )
+
+        failures.append(contentsOf: runUsageStatisticsChecks())
+
+        return failures
+    }
+
+    // MARK: - Usage statistics
+
+    @MainActor
+    private static func runUsageStatisticsChecks() -> [String] {
+        var failures: [String] = []
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        let today = calendar.date(from: DateComponents(year: 2026, month: 8, day: 14))!
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        let longAgo = calendar.date(byAdding: .day, value: -90, to: today)!
+
+        check(
+            UsageCalendar.dayKey(for: today, calendar: calendar) == "2026-08-14",
+            "day keys are zero padded and sortable",
+            failures: &failures
+        )
+        check(
+            UsageCalendar.cutoffKey(for: today, retainedDays: 30, calendar: calendar)
+                == "2026-07-16",
+            "the retention window covers the trailing 30 days including today",
+            failures: &failures
+        )
+
+        var log = UsageLog()
+        log.record(bundleIdentifier: "com.example.editor", on: "2026-08-14")
+        log.record(bundleIdentifier: "com.example.editor", on: "2026-08-14")
+        log.record(bundleIdentifier: "com.example.browser", on: "2026-08-14")
+        log.record(bundleIdentifier: "com.example.editor", on: "2026-08-13")
+        log.record(bundleIdentifier: "com.example.editor", on: "2026-05-16")
+        check(
+            log.counts(on: "2026-08-14") == [
+                "com.example.editor": 2,
+                "com.example.browser": 1
+            ],
+            "switches accumulate per app within a day",
+            failures: &failures
+        )
+        check(log.days.count == 3, "each day gets its own record", failures: &failures)
+
+        log.prune(before: UsageCalendar.cutoffKey(for: today, calendar: calendar))
+        check(
+            log.days.map(\.date) == ["2026-08-13", "2026-08-14"],
+            "days outside the retention window are dropped",
+            failures: &failures
+        )
+        check(
+            log.totals(from: "2026-07-16") == [
+                "com.example.editor": 3,
+                "com.example.browser": 1
+            ],
+            "window totals sum every retained day",
+            failures: &failures
+        )
+
+        let shortcuts = [
+            ShortcutDefinition(id: "editor", name: "Editor", bundleIdentifier: "com.example.editor", key: "z", modifiers: [.option], enabled: true, launchIfNeeded: true),
+            ShortcutDefinition(id: "browser", name: "Browser", bundleIdentifier: "com.example.browser", key: "a", modifiers: [.option], enabled: true, launchIfNeeded: true),
+            ShortcutDefinition(id: "mail", name: "Mail", bundleIdentifier: "com.example.mail", key: "m", modifiers: [.option], enabled: true, launchIfNeeded: true),
+            ShortcutDefinition(id: "notes", name: "Notes", bundleIdentifier: "com.example.notes", key: "", modifiers: [], enabled: false, launchIfNeeded: true)
+        ]
+        let summary = UsageSummary.make(
+            log: log,
+            shortcuts: shortcuts,
+            reference: today,
+            barDays: 7,
+            calendar: calendar
+        )
+        check(summary.todayTotal == 3, "today's total counts every app", failures: &failures)
+        check(summary.windowTotal == 4, "the window total spans retained days", failures: &failures)
+        check(
+            summary.today.map(\.name) == ["Editor", "Browser"],
+            "today's leaderboard is ordered by switches",
+            failures: &failures
+        )
+        check(
+            summary.today.first?.shortcut == "⌥Z",
+            "leaderboard entries resolve their chord from the configuration",
+            failures: &failures
+        )
+        check(
+            summary.activeDays == 2 && summary.dailyAverage == 2 && summary.busiestDayTotal == 3,
+            "averages use days that actually saw a switch",
+            failures: &failures
+        )
+        check(
+            summary.dormant.map(\.name) == ["Mail"],
+            "dormant chords list enabled shortcuts that never fired",
+            failures: &failures
+        )
+        check(
+            summary.chordsUsed == 2 && summary.chordsEnabled == 3,
+            "chord coverage ignores shortcuts without a key",
+            failures: &failures
+        )
+        check(
+            summary.bars.count == 7 && summary.bars.last?.isToday == true
+                && summary.bars.last?.count == 3 && summary.bars.first?.count == 0,
+            "the bar chart ends on today and pads empty days",
+            failures: &failures
+        )
+
+        let emptySummary = UsageSummary.make(
+            log: UsageLog(),
+            shortcuts: shortcuts,
+            reference: today,
+            calendar: calendar
+        )
+        check(
+            emptySummary.dailyAverage == 0 && emptySummary.windowTotal == 0,
+            "an empty log summarises without dividing by zero",
+            failures: &failures
+        )
+
+        let storeURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("keychord-usage-self-test.json")
+        try? FileManager.default.removeItem(at: storeURL)
+        let store = UsageStatisticsStore(fileURL: storeURL, calendar: calendar)
+        let shortcut = shortcuts[0]
+        // Recorded oldest first, the way a running app sees them: each write
+        // prunes against the day it is recording.
+        store.record(shortcut, outcome: .activated, at: longAgo)
+        store.record(shortcut, outcome: .launched, at: yesterday)
+        store.record(shortcut, outcome: .activated, at: today)
+        store.record(shortcut, outcome: .hidden, at: today)
+        store.record(shortcut, outcome: .ignored, at: today)
+        check(
+            store.summary(for: shortcuts, reference: today).todayTotal == 2,
+            "the store ignores presses that changed nothing",
+            failures: &failures
+        )
+        check(
+            store.snapshot().days.map(\.date) == ["2026-08-13", "2026-08-14"],
+            "the store prunes as it records",
+            failures: &failures
+        )
+
+        store.setEnabled(false)
+        store.record(shortcut, outcome: .activated, at: today)
+        check(
+            store.summary(for: shortcuts, reference: today).todayTotal == 2,
+            "recording stops when statistics are switched off",
+            failures: &failures
+        )
+
+        store.flush()
+        let reloaded = UsageStatisticsStore(fileURL: storeURL, calendar: calendar)
+        check(
+            reloaded.summary(for: shortcuts, reference: today).todayTotal == 2,
+            "counts survive a restart",
+            failures: &failures
+        )
+        reloaded.reset()
+        check(
+            reloaded.snapshot().days.isEmpty
+                && !FileManager.default.fileExists(atPath: storeURL.path),
+            "resetting statistics clears memory and disk",
+            failures: &failures
+        )
+
+        let corruptedURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("keychord-usage-corrupt-self-test.json")
+        try? Data("not json".utf8).write(to: corruptedURL)
+        check(
+            UsageStatisticsStore(fileURL: corruptedURL, calendar: calendar)
+                .snapshot().days.isEmpty,
+            "an unreadable usage file starts over instead of failing",
+            failures: &failures
+        )
+        try? FileManager.default.removeItem(at: corruptedURL)
 
         return failures
     }

@@ -4,7 +4,7 @@
 
 # KeyChord
 
-[![Version](https://img.shields.io/badge/version-1.1.2-blue.svg)](packaging/Info.plist)
+[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](packaging/Info.plist)
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-apple.svg)](Package.swift)
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](Package.swift)
 
@@ -154,7 +154,7 @@ KeyChord includes utility flags for automation, diagnostics, and testing:
 ```bash
 # Check version
 KeyChord --version
-# Output: KeyChord v1.1.2 (build 4)
+# Output: KeyChord v1.2.0 (build 5)
 
 # Test shortcut registration for system conflicts
 KeyChord --probe-hotkeys
@@ -215,7 +215,14 @@ swift run KeyChord --self-test
 
 ## 📄 Versioning
 
-Current Version: **`1.1.2`** (Build `4`)
+Current Version: **`1.2.0`** (Build `5`)
+
+Changes in **v1.2.0**:
+- Added usage statistics: KeyChord now counts the chords it handled itself, with a Statistics pane in settings (today, daily average, 30-day total, per-app leaderboard and a 14-day chart).
+- Counters live in a separate `usage.json` (0600), are kept for 30 days and pruned on every write; no new macOS permissions are required.
+- Added a `Record usage statistics` toggle to turn the counters off entirely.
+- Added an app icon resource, richer `Info.plist` metadata and versioned `.zip` / `.dmg` output from the packaging script.
+- Added a Statistics section to the landing page.
 
 Changes in **v1.1.2**:
 - Reopen a window when activating a running app whose windows were all closed, matching the behaviour of clicking its Dock icon.

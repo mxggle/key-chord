@@ -49,6 +49,19 @@ final class SystemWorkspace: WorkspaceControlling {
     }
 }
 
+/// What a chord press actually did. Usage statistics only count presses that
+/// moved something on screen.
+enum SwitchOutcome: String, Equatable, Sendable {
+    case activated
+    case hidden
+    case launched
+    case ignored
+
+    var countsAsSwitch: Bool {
+        self != .ignored
+    }
+}
+
 final class ApplicationSwitcher {
     private let workspace: WorkspaceControlling
 
@@ -56,17 +69,17 @@ final class ApplicationSwitcher {
         self.workspace = workspace
     }
 
-    func perform(_ shortcut: ShortcutDefinition) {
+    @discardableResult
+    func perform(_ shortcut: ShortcutDefinition) -> SwitchOutcome {
         NSLog("KeyChord performing shortcut: %@ (%@)", shortcut.name, shortcut.bundleIdentifier)
         if let application = workspace.runningApplications(
             bundleIdentifier: shortcut.bundleIdentifier
         ).first {
             if application.isActive {
-                if shortcut.hideWhenFrontmost {
-                    NSLog("KeyChord hiding frontmost app: %@", shortcut.name)
-                    _ = application.hide()
-                }
-                return
+                guard shortcut.hideWhenFrontmost else { return .ignored }
+                NSLog("KeyChord hiding frontmost app: %@", shortcut.name)
+                _ = application.hide()
+                return .hidden
             }
 
             if application.isHidden {
@@ -95,14 +108,15 @@ final class ApplicationSwitcher {
             // reopen contract as clicking the Dock icon: existing windows stay
             // intact, while a windowless process gets a chance to create one.
             workspace.openApplication(bundleIdentifier: shortcut.bundleIdentifier)
-            return
+            return .activated
         }
 
-        if shortcut.launchIfNeeded {
-            NSLog("KeyChord launching stopped app: %@ (%@)", shortcut.name, shortcut.bundleIdentifier)
-            workspace.openApplication(bundleIdentifier: shortcut.bundleIdentifier)
-        } else {
+        guard shortcut.launchIfNeeded else {
             NSLog("KeyChord app %@ is not running and launchIfNeeded is false", shortcut.name)
+            return .ignored
         }
+        NSLog("KeyChord launching stopped app: %@ (%@)", shortcut.name, shortcut.bundleIdentifier)
+        workspace.openApplication(bundleIdentifier: shortcut.bundleIdentifier)
+        return .launched
     }
 }

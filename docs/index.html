@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KeyChord — Switch apps like playing chords</title>
-<meta name="description" content="A 2.4 MB native macOS menu-bar app that maps key chords to your apps. Instant switching, press-again-to-hide, and no Accessibility or Input Monitoring permissions.">
+<meta name="description" content="A 3.4 MB native macOS menu-bar app that maps key chords to your apps. Instant switching, press-again-to-hide, and no Accessibility or Input Monitoring permissions.">
 <meta name="theme-color" content="#0B0C0F">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/icon-180.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="KeyChord — Switch apps like playing chords">
-<meta property="og:description" content="Hold ⌥. Press a key. Your app is already in front. Native macOS, 2.4 MB, no permissions required.">
+<meta property="og:description" content="Hold ⌥. Press a key. Your app is already in front. Native macOS, 3.4 MB, no permissions required.">
 <!-- Absolute URLs: scrapers do not resolve relative paths. Update the host if you add a custom domain. -->
 <meta property="og:url" content="https://mxggle.github.io/key-chord/">
 <meta property="og:image" content="https://mxggle.github.io/key-chord/assets/icon.png">
@@ -467,6 +467,54 @@ h1 .grad{background:linear-gradient(96deg,#F3BB6A,#E8A33D 46%,#C98A2C);-webkit-b
 @keyframes popin{0%,55%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
   68%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 
+/* ─────────────────────────  INSIGHT  ──────────────────────────────── */
+.insight-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:18px;align-items:start}
+.statpane{border-radius:var(--r);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.statpane-body{padding:16px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{padding:12px 13px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line)}
+.tile b{display:block;font:700 24px/1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile.hot b{color:var(--amber)}
+.tile span{display:block;margin-top:6px;font-size:11.5px;font-weight:600;color:var(--text)}
+.tile em{display:block;margin-top:3px;font:500 10.5px/1.4 var(--mono);color:var(--dim-2);font-style:normal}
+.chartcard{margin-top:12px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line);overflow:hidden}
+.cardlabel{padding:9px 13px;border-bottom:1px solid var(--line);font:600 10.5px/1 var(--mono);
+  letter-spacing:.1em;text-transform:uppercase;color:var(--dim-2)}
+.chart{display:flex;align-items:flex-end;gap:5px;height:122px;padding:14px 13px}
+/* Grid rather than flex: the plot row must be a definite height so a bar's
+   percentage resolves against the chart, not against the leftover space. */
+.chart .bar{flex:1;display:grid;grid-template-rows:1fr auto;gap:6px;justify-items:center;height:100%}
+.chart .bar i{width:100%;align-self:end;height:var(--h);min-height:2px;border-radius:3px;
+  background:rgba(232,163,61,.34);display:block}
+.chart .bar.today i{background:var(--amber)}
+.chart .bar u{font:500 10px/1 var(--mono);color:var(--dim-2);text-decoration:none}
+.chart .bar.today u{color:var(--text)}
+.js .chart .bar i{height:2px;transition:height .85s var(--ease);transition-delay:calc(var(--d,0)*.045s)}
+.js .chart.in-view .bar i{height:var(--h)}
+.lbrow{display:flex;align-items:center;gap:11px;padding:9px 13px;border-bottom:1px solid var(--line)}
+.lbrow:last-child{border-bottom:0}
+.lbrow .lico{width:22px;height:22px;border-radius:6px;flex:none;background:var(--lb-accent,#4C8DF6);
+  display:grid;place-items:center;font:700 11px/1 var(--sans);color:#0B0C0F}
+.lbrow .lname{flex:1;min-width:0}
+.lbrow .lname b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lbrow .ltrack{display:block;margin-top:5px;height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.lbrow .ltrack i{display:block;height:100%;width:var(--w);border-radius:99px;background:rgba(232,163,61,.6)}
+.js .lbrow .ltrack i{width:0;transition:width .8s var(--ease);transition-delay:calc(var(--d,0)*.08s + .25s)}
+.js .in-view .lbrow .ltrack i{width:var(--w)}
+.lbrow kbd{font:600 10.5px/1 var(--mono);color:var(--dim);background:rgba(255,255,255,.05);
+  border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+.lbrow .lnum{font:600 12.5px/1 var(--mono);color:var(--text);min-width:22px;text-align:right}
+.ipoints{display:grid;gap:12px}
+.ipoint{padding:18px 20px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);display:flex;gap:13px;align-items:flex-start}
+.ipoint svg{width:19px;height:19px;color:var(--amber);flex:none;margin-top:2px}
+.ipoint b{display:block;font-size:14.5px;font-weight:600}
+.ipoint p{color:var(--dim);font-size:13.5px;margin-top:5px;line-height:1.6}
+.ipoint code{font:500 11.5px/1 var(--mono);background:rgba(255,255,255,.06);padding:2px 5px;border-radius:4px;color:var(--amber)}
+/* Defined here but the base .menu-mock rules come later in the sheet, so these
+   need the same ancestor to win on order. */
+.menu-mock .mi.count{color:var(--amber);font-weight:600}
+.menu-mock .mi.dim{color:#8A90A0}
+
 /* ─────────────────────────  COMPARE  ──────────────────────────────── */
 .tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);background:var(--panel)}
 table{border-collapse:collapse;width:100%;min-width:720px}
@@ -618,7 +666,8 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 /* ─────────────────────────  RESPONSIVE  ───────────────────────────── */
 @media (max-width:1000px){
   .hero-grid,.perm-grid,.split,.migrate{grid-template-columns:1fr}
-  .fgrid,.steps,.strip,.rail{grid-template-columns:1fr}
+  .fgrid,.steps,.strip,.rail,.insight-grid{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(2,1fr)}
   .rail::before,.packet{display:none}
   .stats{grid-template-columns:repeat(2,1fr)}
   .trio,.voicing{grid-template-columns:1fr}
@@ -654,13 +703,14 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <a href="#pipeline">How it works</a>
       <a href="#permissions">Permissions</a>
       <a href="#features">Features</a>
+      <a href="#insight">Statistics</a>
       <a href="#compare">Compare</a>
       <a href="#faq">FAQ</a>
     </div>
     <button class="sound-btn" id="soundBtn" aria-pressed="false">
       <span id="soundIcon">♪</span><span id="soundLabel">SOUND OFF</span>
     </button>
-    <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/mxggle/key-chord/releases/download/v1.1.2/KeyChord-v1.1.2.dmg">Download</a>
+    <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/mxggle/key-chord/releases/download/v1.2.0/KeyChord-v1.2.0.dmg">Download</a>
   </div>
 </nav>
 
@@ -672,7 +722,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <h1>Switch apps like<br><span class="grad">playing chords.</span></h1>
       <p class="hero-sub">Hold <b>⌥</b>. Press a key. Your app is already in front — no hold-and-hunt, no Mission Control, no aiming at the Dock.</p>
       <div class="hero-btns">
-        <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.1.2/KeyChord-v1.1.2.dmg">
+        <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.2.0/KeyChord-v1.2.0.dmg">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
           Download for macOS
         </a>
@@ -682,7 +732,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
         </a>
       </div>
       <div class="trustbar">
-        <span>2.4 MB download</span><span>macOS 14+</span><span>Apple Silicon &amp; Intel</span><span>Free forever</span>
+        <span>3.4 MB download</span><span>macOS 14+</span><span>Apple Silicon &amp; Intel</span><span>Free forever</span>
       </div>
     </div>
 
@@ -832,7 +882,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       </div>
       <div class="tcard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18-6-6 6-6M15 6l6 6-6 6"/></svg>
-        <div><b>Read it yourself</b><span>~2,700 lines of Swift, on GitHub</span></div>
+        <div><b>Read it yourself</b><span>~3,900 lines of Swift, on GitHub</span></div>
       </div>
     </div>
   </div>
@@ -906,6 +956,99 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
   </div>
 </section>
 
+<!-- ═══════════════════════════  INSIGHT  ═══════════════════════════ -->
+<section id="insight">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="eyebrow">Usage statistics</span>
+      <h2 class="h2" style="margin-top:16px">It keeps score — of itself, and nothing else.</h2>
+      <p class="lede">KeyChord counts the chords <em>it</em> handled. Not your keystrokes, not your windows, not your time in other apps. That one restriction is what keeps the zero-permission promise honest — and it's still enough to show which keys earn their place.</p>
+    </div>
+
+    <div class="insight-grid">
+      <div class="statpane rv">
+        <div class="pane-head"><span class="dots"><i></i><i></i><i></i></span><span>KeyChord — Statistics</span></div>
+        <div class="statpane-body">
+          <div class="tiles">
+            <div class="tile hot"><b data-count="37">37</b><span>Today</span><em>switches</em></div>
+            <div class="tile"><b>41</b><span>Daily average</span><em>across 12 active days</em></div>
+            <div class="tile"><b>492</b><span>Last 30 days</span><em>busiest day: 63</em></div>
+            <div class="tile"><b>11/15</b><span>Chords in use</span><em>of your active shortcuts</em></div>
+          </div>
+
+          <div class="chartcard">
+            <div class="cardlabel">Last 14 days</div>
+            <div class="chart" id="usageChart">
+              <span class="bar" style="--h:35%;--d:0"><i></i><u>F</u></span>
+              <span class="bar" style="--h:65%;--d:1"><i></i><u>S</u></span>
+              <span class="bar" style="--h:100%;--d:2"><i></i><u>S</u></span>
+              <span class="bar" style="--h:29%;--d:3"><i></i><u>M</u></span>
+              <span class="bar" style="--h:0%;--d:4"><i></i><u>T</u></span>
+              <span class="bar" style="--h:70%;--d:5"><i></i><u>W</u></span>
+              <span class="bar" style="--h:70%;--d:6"><i></i><u>T</u></span>
+              <span class="bar" style="--h:83%;--d:7"><i></i><u>F</u></span>
+              <span class="bar" style="--h:49%;--d:8"><i></i><u>S</u></span>
+              <span class="bar" style="--h:75%;--d:9"><i></i><u>S</u></span>
+              <span class="bar" style="--h:0%;--d:10"><i></i><u>M</u></span>
+              <span class="bar" style="--h:87%;--d:11"><i></i><u>T</u></span>
+              <span class="bar" style="--h:60%;--d:12"><i></i><u>W</u></span>
+              <span class="bar today" style="--h:59%;--d:13"><i></i><u>T</u></span>
+            </div>
+          </div>
+
+          <div class="chartcard">
+            <div class="cardlabel">Today by app</div>
+            <div class="lbrow"><span class="lico" style="--lb-accent:#3EA0F0">V</span>
+              <span class="lname"><b>VS Code</b><span class="ltrack"><i style="--w:100%;--d:0"></i></span></span>
+              <kbd>⌥Z</kbd><span class="lnum">14</span></div>
+            <div class="lbrow"><span class="lico" style="--lb-accent:#F2A93B">C</span>
+              <span class="lname"><b>Chrome</b><span class="ltrack"><i style="--w:64%;--d:1"></i></span></span>
+              <kbd>⌥A</kbd><span class="lnum">9</span></div>
+            <div class="lbrow"><span class="lico" style="--lb-accent:#8B5CF6">O</span>
+              <span class="lname"><b>Obsidian</b><span class="ltrack"><i style="--w:50%;--d:2"></i></span></span>
+              <kbd>⌥E</kbd><span class="lnum">7</span></div>
+            <div class="lbrow"><span class="lico" style="--lb-accent:#22A06B">W</span>
+              <span class="lname"><b>Warp</b><span class="ltrack"><i style="--w:29%;--d:3"></i></span></span>
+              <kbd>⌥2</kbd><span class="lnum">4</span></div>
+            <div class="lbrow"><span class="lico" style="--lb-accent:#3AA8E4">T</span>
+              <span class="lname"><b>Telegram</b><span class="ltrack"><i style="--w:21%;--d:4"></i></span></span>
+              <kbd>⌥3</kbd><span class="lnum">3</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ipoints rv">
+        <div class="ipoint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <div><b>Only the chords you played</b><p>A counter moves when a chord actually brought an app forward, hid it, or launched it. There is no observer, no event tap, nothing watching the apps themselves.</p></div>
+        </div>
+        <div class="ipoint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div><b>Local, capped, and disposable</b><p><code>usage.json</code> sits beside your config at <code>chmod 0600</code>. Days older than 30 are dropped on every write, and one button erases the file. Nothing is ever uploaded — KeyChord makes no network requests at all.</p></div>
+        </div>
+        <div class="ipoint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+          <div><b>Find your dormant chords</b><p>Shortcuts that are switched on but haven't fired in 30 days get their own list. Reassign the key to something you actually reach for, and keep the sheet small enough to memorise.</p></div>
+        </div>
+        <div class="ipoint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12a10 10 0 1 0 10-10"/><path d="M2 4v8h8"/></svg>
+          <div><b>Or don't count at all</b><p>One switch in Settings — “Count my switches” — and nothing is recorded. Counting is a convenience; it is never allowed to slow down or interrupt an app switch.</p></div>
+        </div>
+        <div class="menu-mock" style="margin-top:2px">
+          <div class="mi dim"><span>KeyChord</span></div>
+          <div class="mi dim"><span>15 of 15 shortcuts active</span></div>
+          <div class="mi count"><span>37 switches today</span><kbd>›</kbd></div>
+          <div class="sep"></div>
+          <div class="mi"><span>VS Code</span><kbd>⌥Z</kbd></div>
+          <div class="mi"><span>Chrome</span><kbd>⌥A</kbd></div>
+          <div class="sep"></div>
+          <div class="mi"><span>Settings…</span><kbd>⌘,</kbd></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ═══════════════════════════  COMPARE  ═══════════════════════════ -->
 <section id="compare">
   <div class="wrap">
@@ -943,7 +1086,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
           </tr>
           <tr style="--r:4">
             <th>Download size</th>
-            <td class="col-key">2.4 MB</td><td>Large install</td><td>Large install</td><td>—</td>
+            <td class="col-key">3.4 MB</td><td>Large install</td><td>Large install</td><td>—</td>
           </tr>
           <tr style="--r:5">
             <th>Price</th>
@@ -1029,7 +1172,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 
     <div class="steps rv" id="steps">
       <div class="step">
-        <div class="n">1</div><h3>Drag to Applications</h3><p>2.4 MB disk image. No installer, no daemon.</p>
+        <div class="n">1</div><h3>Drag to Applications</h3><p>3.4 MB disk image. No installer, no daemon.</p>
         <div class="step-vis"><div class="dmg"><span class="ico"></span><span class="folder"></span></div></div>
       </div>
       <div class="step">
@@ -1059,7 +1202,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <p class="lede">One job, done natively, with nothing running in the background that you didn't ask for.</p>
     </div>
     <div class="stats rv">
-      <div class="stat"><b>2.4 MB</b><span>DOWNLOAD</span></div>
+      <div class="stat"><b>3.4 MB</b><span>DOWNLOAD</span></div>
       <div class="stat"><b>0</b><span>PERMISSIONS</span></div>
       <div class="stat"><b>100</b><span>MAX SHORTCUTS</span></div>
       <div class="stat"><b>Swift 6.2</b><span>NATIVE, NO ELECTRON</span></div>
@@ -1096,6 +1239,10 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
         <p>Yes. The Dock icon and the menu-bar icon are independent toggles, so KeyChord can run entirely invisibly. Turn on launch at login and you'll forget it's there until you play a chord.</p>
       </details>
       <details>
+        <summary>The statistics page — what exactly is being recorded?</summary>
+        <p>Only chords KeyChord itself handled: a counter for the app you switched to, on the day you pressed it. It cannot record anything else, because it never sees anything else. The tally lives in <code>usage.json</code> next to your config at <code>chmod 0600</code>, days older than 30 are dropped every time the file is written, and there is no network code in the app to upload it anywhere. Turn off “Count my switches” in Settings and recording stops; <b>Reset Statistics</b> deletes what's there.</p>
+      </details>
+      <details>
         <summary>What does it cost?</summary>
         <p>Nothing. It's free to download and free to keep, and the source is on GitHub. If it saves you those ten minutes a day, you can sponsor its development — that's the whole business model.</p>
       </details>
@@ -1111,11 +1258,11 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
     </div>
     <h2 class="h2">Play your first chord.</h2>
     <p class="lede center" style="margin:16px auto 30px">Download it, map three apps, and see if your hands go back.</p>
-    <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.1.2/KeyChord-v1.1.2.dmg">
+    <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.2.0/KeyChord-v1.2.0.dmg">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
       Download KeyChord
     </a>
-    <p class="cta-note">v1.1.2 · 2.4 MB · macOS 14+ · <b>Free</b> · no permissions required</p>
+    <p class="cta-note">v1.2.0 · 3.4 MB · macOS 14+ · <b>Free</b> · no permissions required</p>
     <div>
       <a class="sponsor" href="https://github.com/sponsors/mxggle">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-4.6-8-10a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 11c0 5.4-8 10-8 10z"/></svg>
@@ -1431,7 +1578,7 @@ var TERM = [
   {t:"All self-tests passed.\n", c:"ok"},
   {t:"\n"},
   {t:"$ ", c:"p"}, {t:"KeyChord --version\n"},
-  {t:"KeyChord v1.1.2 (build 4)\n", c:"dimx"}
+  {t:"KeyChord v1.2.0 (build 5)\n", c:"dimx"}
 ];
 var termBody = document.getElementById("termBody"), termRan = false;
 function runTerm(){
@@ -1463,6 +1610,23 @@ function runTerm(){
   })();
 }
 
+/* ══════════════════════  STAT COUNTERS  ══════════════════════ */
+/* Static markup holds the final number, so the tile still reads correctly
+   without JavaScript; this only animates its way up to it. */
+function countUp(){
+  if(reduce) return;
+  document.querySelectorAll("#insight [data-count]").forEach(function(el){
+    var target = parseInt(el.getAttribute("data-count"), 10);
+    if(!(target > 0)) return;
+    var start = performance.now(), dur = 900;
+    (function frame(now){
+      var p = Math.min(1, (now - start) / dur);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if(p < 1) requestAnimationFrame(frame);
+    })(start);
+  });
+}
+
 /* ══════════════════════  SCROLL REVEALS  ══════════════════════ */
 var hasIO = "IntersectionObserver" in window;
 if(!hasIO){
@@ -1480,6 +1644,7 @@ var io = hasIO && new IntersectionObserver(function(entries){
     el.classList.add("in-view");
     if(el.id === "term") runTerm();
     if(el.id === "permissions") runPermissions();
+    if(el.id === "usageChart") countUp();
     if(el.id === "rail"){
       var cards = el.querySelectorAll(".stage-card");
       cards.forEach(function(c, i){
@@ -1492,7 +1657,7 @@ var io = hasIO && new IntersectionObserver(function(entries){
 }, {threshold:.22, rootMargin:"0px 0px -8% 0px"});
 
 if(hasIO){
-  document.querySelectorAll(".rv,#strip,#rail,#term,#permissions,#sheet,#steps,#tablewrap,#snapline,#cta")
+  document.querySelectorAll(".rv,#strip,#rail,#term,#permissions,#sheet,#steps,#tablewrap,#snapline,#cta,#usageChart")
     .forEach(function(el){ io.observe(el); });
 }
 

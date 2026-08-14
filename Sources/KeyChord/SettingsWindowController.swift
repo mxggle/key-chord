@@ -32,6 +32,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     func show() {
         guard let window else { return }
+        viewModel.refreshStatistics()
         if !window.isVisible {
             centerOnScreenUnderMouse(window)
         }
@@ -50,6 +51,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             x: visibleFrame.midX - size.width / 2,
             y: visibleFrame.midY - size.height / 2
         ))
+    }
+
+    /// Counters keep moving while the window sits in the background, so catch
+    /// up whenever it comes back to the front.
+    func windowDidBecomeKey(_ notification: Notification) {
+        viewModel.refreshStatistics()
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {

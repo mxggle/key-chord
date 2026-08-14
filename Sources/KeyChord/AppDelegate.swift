@@ -4,23 +4,42 @@ import ServiceManagement
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let configurationStore: ConfigurationStore
-    private let hotKeyManager = HotKeyManager()
+    private let usageStatistics: UsageStatisticsStore
+    private let hotKeyManager: HotKeyManager
     private var configuration: SwitcherConfiguration?
     private var registrations: [HotKeyRegistration] = []
     private var loadError: Error?
     private var statusItem: NSStatusItem?
+    private var todayMenuItem: NSMenuItem?
     private var settingsWindowController: SettingsWindowController?
 
     override init() {
+        let store: ConfigurationStore
+        var startupError: Error?
         do {
-            configurationStore = try ConfigurationStore()
+            store = try ConfigurationStore()
         } catch {
             let fallbackURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent("KeyChord-config.json")
-            configurationStore = ConfigurationStore(fileURL: fallbackURL)
-            loadError = error
+            store = ConfigurationStore(fileURL: fallbackURL)
+            startupError = error
         }
+        configurationStore = store
+        loadError = startupError
+        // Counters live beside the configuration but in their own file: the
+        // config is hand-editable and validated fails-closed, and runtime
+        // counters have no business making it unreadable.
+        usageStatistics = UsageStatisticsStore(
+            fileURL: store.fileURL
+                .deletingLastPathComponent()
+                .appendingPathComponent("usage.json", isDirectory: false)
+        )
+        hotKeyManager = HotKeyManager(statistics: usageStatistics)
         super.init()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        usageStatistics.flush()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -114,6 +133,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func rebuildMenu() {
         let menu = NSMenu()
+        menu.delegate = self
+        todayMenuItem = nil
 
         let heading = NSMenuItem(title: "KeyChord", action: nil, keyEquivalent: "")
         heading.isEnabled = false
@@ -136,6 +157,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
             status.isEnabled = false
             menu.addItem(status)
+
+            if configuration?.settings.recordUsageStatistics ?? true {
+                let today = NSMenuItem(
+                    title: todayUsageTitle(),
+                    action: #selector(openStatistics),
+                    keyEquivalent: ""
+                )
+                today.target = self
+                today.toolTip = "Show today's switching statistics"
+                menu.addItem(today)
+                todayMenuItem = today
+            }
 
             if !NSRunningApplication.runningApplications(
                 withBundleIdentifier: "com.stairways.keyboardmaestro.engine"
@@ -236,6 +269,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return icon
     }
 
+    private func todayUsageTitle() -> String {
+        let total = usageStatistics
+            .summary(for: configuration?.shortcuts ?? [])
+            .todayTotal
+        switch total {
+        case 0: return "No switches yet today"
+        case 1: return "1 switch today"
+        default: return "\(total) switches today"
+        }
+    }
+
+    @objc private func openStatistics() {
+        openSettings()
+        settingsWindowController?.viewModel.showStatistics()
+    }
+
     @objc private func activateShortcut(_ sender: NSMenuItem) {
         guard let shortcut = sender.representedObject as? ShortcutDefinition else { return }
         hotKeyManager.perform(shortcut)
@@ -258,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             loadError = nil
             applyDockVisibility(loadedConfiguration.settings.showDockIcon)
             applyStatusItemVisibility(loadedConfiguration.settings.showMenuBarIcon)
+            usageStatistics.setEnabled(loadedConfiguration.settings.recordUsageStatistics)
             settingsWindowController?.viewModel.replacePersistedConfiguration(
                 loadedConfiguration
             )
@@ -286,7 +336,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             let viewModel = SettingsViewModel(
                 configuration: currentConfiguration,
-                store: configurationStore
+                store: configurationStore,
+                statistics: usageStatistics
             ) { [weak self] updatedConfiguration in
                 self?.applyConfiguration(updatedConfiguration)
             }
@@ -306,6 +357,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         loadError = nil
         applyDockVisibility(updatedConfiguration.settings.showDockIcon)
         applyStatusItemVisibility(updatedConfiguration.settings.showMenuBarIcon)
+        usageStatistics.setEnabled(updatedConfiguration.settings.recordUsageStatistics)
         publishRegistrationIssues()
         rebuildMenu()
     }
@@ -346,5 +398,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func quitApplication() {
         NSApp.terminate(nil)
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    /// The switch counter changes while the menu sits idle, so refresh the one
+    /// line that goes stale instead of rebuilding the whole menu.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        todayMenuItem?.title = todayUsageTitle()
     }
 }

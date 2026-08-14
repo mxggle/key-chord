@@ -3,8 +3,8 @@ import Foundation
 
 enum AppInfo {
     static let name = "KeyChord"
-    static let version = "1.1.2"
-    static let buildNumber = "4"
+    static let version = "1.2.0"
+    static let buildNumber = "5"
 }
 
 enum ShortcutModifier: String, Codable, CaseIterable, Sendable {
@@ -120,27 +120,32 @@ struct GeneralSettings: Codable, Equatable, Sendable {
     var showDockIcon: Bool
     var showMenuBarIcon: Bool
     var showShortcutsInMenu: Bool
+    var recordUsageStatistics: Bool
 
     static let defaults = GeneralSettings(
         showDockIcon: true,
         showMenuBarIcon: true,
-        showShortcutsInMenu: true
+        showShortcutsInMenu: true,
+        recordUsageStatistics: true
     )
 
     private enum CodingKeys: String, CodingKey {
         case showDockIcon
         case showMenuBarIcon
         case showShortcutsInMenu
+        case recordUsageStatistics
     }
 
     init(
         showDockIcon: Bool,
         showMenuBarIcon: Bool = true,
-        showShortcutsInMenu: Bool
+        showShortcutsInMenu: Bool,
+        recordUsageStatistics: Bool = true
     ) {
         self.showDockIcon = showDockIcon
         self.showMenuBarIcon = showMenuBarIcon
         self.showShortcutsInMenu = showShortcutsInMenu
+        self.recordUsageStatistics = recordUsageStatistics
     }
 
     init(from decoder: Decoder) throws {
@@ -156,6 +161,10 @@ struct GeneralSettings: Codable, Equatable, Sendable {
         showShortcutsInMenu = try container.decodeIfPresent(
             Bool.self,
             forKey: .showShortcutsInMenu
+        ) ?? true
+        recordUsageStatistics = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .recordUsageStatistics
         ) ?? true
     }
 }

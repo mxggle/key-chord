@@ -27,12 +27,23 @@ Other CLI flags: `--version`, `--show-settings`, `--probe-hotkeys`,
 | `ApplicationSwitcher.swift` | activate / hide / launch logic against `NSRunningApplication` |
 | `ConfigurationStore.swift` | JSON persistence **and the shipped default shortcuts** |
 | `Models.swift` | data models, `ConfigurationValidator`, `AppInfo.version` |
+| `UsageStatistics.swift` | switch counters, retention/pruning, `UsageSummary` |
 | `SettingsView*.swift`, `ShortcutRecorder.swift` | SwiftUI settings window |
 | `AppDelegate.swift` | lifecycle, menu-bar item, Keyboard Maestro conflict detection |
 
 Config lives at `~/Library/Application Support/KeyChord/config.json` (0600), is validated
 before any hot key registers, and **fails closed** — malformed input leaves shortcuts
 unregistered instead of crashing.
+
+## Usage statistics
+
+`usage.json` (0600, same directory) counts **only chords KeyChord itself handled** — it
+never observes what you do in other apps, which is what keeps the zero-permission claim
+true. Counters are keyed by bundle identifier, kept for `UsageLog.retainedDays` (30) and
+pruned on every write. Deliberately a separate file from `config.json`: the config is
+hand-editable and validated fails-closed, and runtime counters must never be able to make
+it unreadable. Every failure here is silent by design — statistics must not interfere with
+activating an app. Off switch: `settings.recordUsageStatistics`.
 
 ## The one constraint that matters
 
@@ -65,9 +76,16 @@ The version is hardcoded in several places. When shipping a new version, update 
   the fake terminal animation
 
 Also verify these page claims still hold, since each is tied to something in the repo:
-`2.4 MB` download (actual DMG size), `100` max shortcuts
+`3.4 MB` download (actual DMG size), `100` max shortcuts
 (`ConfigurationValidator`), `15` default apps (`ConfigurationStore.defaultConfiguration`),
-`~2,700 lines of Swift`, `Swift 6.2`, `macOS 14+`.
+`~3,900 lines of Swift`, `Swift 6.2`, `macOS 14+`.
+
+The `#insight` section mirrors the Statistics pane, so its numbers are tied to
+`UsageStatistics.swift`: the `14`-day chart (`UsageSummary.make(barDays:)`), the `30`-day
+window and retention (`UsageLog.retainedDays`), and the menu-bar mock's
+`N of N shortcuts active` / `N switches today` lines (`AppDelegate.rebuildMenu`). Its
+sample figures are internally consistent (14 bars sum to the 30-day total, 12 active days
+× 41 average = 492) — keep them that way if you edit one.
 
 ### Deliberate choices — don't "fix" these
 

@@ -12,8 +12,10 @@ final class SettingsViewModel: ObservableObject {
     @Published private(set) var feedbackIsError = false
     @Published private(set) var launchAtLoginEnabled: Bool
     @Published private(set) var registrationIssues: [String: String] = [:]
+    @Published private(set) var usageSummary: UsageSummary = .empty
 
     private let store: ConfigurationStore
+    private let statistics: UsageStatisticsStore?
     private let onApply: (SwitcherConfiguration) -> Void
     private var persistedConfiguration: SwitcherConfiguration
     private var feedbackSequence = 0
@@ -21,13 +23,16 @@ final class SettingsViewModel: ObservableObject {
     init(
         configuration: SwitcherConfiguration,
         store: ConfigurationStore,
+        statistics: UsageStatisticsStore? = nil,
         onApply: @escaping (SwitcherConfiguration) -> Void
     ) {
         self.configuration = configuration
         persistedConfiguration = configuration
         self.store = store
+        self.statistics = statistics
         self.onApply = onApply
         launchAtLoginEnabled = SMAppService.mainApp.status == .enabled
+        refreshStatistics()
     }
 
     var isDirty: Bool {
@@ -179,6 +184,7 @@ final class SettingsViewModel: ObservableObject {
         guard !isDirty else { return }
         configuration = newConfiguration
         persistedConfiguration = newConfiguration
+        refreshStatistics()
         setFeedback(nil)
     }
 
@@ -275,6 +281,34 @@ final class SettingsViewModel: ObservableObject {
         registrationIssues = issues
     }
 
+    // MARK: - Statistics
+
+    var statisticsAreAvailable: Bool {
+        statistics != nil
+    }
+
+    /// Recomputed on demand rather than observed: the counters change on a
+    /// background flush schedule, and a settings window that is not on screen
+    /// has no reason to keep recalculating them.
+    func refreshStatistics() {
+        guard let statistics else {
+            usageSummary = .empty
+            return
+        }
+        usageSummary = statistics.summary(for: configuration.shortcuts)
+    }
+
+    func showStatistics() {
+        selectedSection = .statistics
+        refreshStatistics()
+    }
+
+    func resetStatistics() {
+        statistics?.reset()
+        refreshStatistics()
+        setFeedback("Usage statistics cleared.")
+    }
+
     func clearFeedback() {
         feedbackSequence += 1
         feedbackMessage = nil
@@ -310,6 +344,7 @@ final class SettingsViewModel: ObservableObject {
 
 enum SettingsSection: String, CaseIterable, Identifiable {
     case shortcuts
+    case statistics
     case general
     case about
 
@@ -318,6 +353,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .shortcuts: "Shortcuts"
+        case .statistics: "Statistics"
         case .general: "General"
         case .about: "About"
         }
@@ -326,6 +362,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .shortcuts: "command.square"
+        case .statistics: "chart.bar.xaxis"
         case .general: "gearshape"
         case .about: "info.circle"
         }

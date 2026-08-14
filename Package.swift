@@ -13,7 +13,8 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "KeyChord",
-            path: "Sources/KeyChord"
+            path: "Sources/KeyChord",
+            resources: [.process("Resources/AppIcon.png")]
         )
     ]
 )

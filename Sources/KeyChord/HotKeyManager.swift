@@ -22,13 +22,18 @@ final class HotKeyManager {
     private static let signature: OSType = 0x4B43_4844 // "KCHD"
 
     private let switcher: ApplicationSwitcher
+    private let statistics: UsageStatisticsStore?
     private var eventHandler: EventHandlerRef?
     private var hotKeyRefs: [EventHotKeyRef] = []
     private var shortcutsByID: [UInt32: ShortcutDefinition] = [:]
     private var pressGate = HotKeyPressGate()
 
-    init(switcher: ApplicationSwitcher = ApplicationSwitcher()) {
+    init(
+        switcher: ApplicationSwitcher = ApplicationSwitcher(),
+        statistics: UsageStatisticsStore? = nil
+    ) {
         self.switcher = switcher
+        self.statistics = statistics
         var eventTypes = [
             EventTypeSpec(
                 eventClass: OSType(kEventClassKeyboard),
@@ -112,7 +117,8 @@ final class HotKeyManager {
     /// Performs the same activation flow a hot-key press would trigger.
     /// Used by menu-bar items so clicking an entry matches pressing its shortcut.
     func perform(_ shortcut: ShortcutDefinition) {
-        switcher.perform(shortcut)
+        let outcome = switcher.perform(shortcut)
+        statistics?.record(shortcut, outcome: outcome)
     }
 
     fileprivate func handle(event: EventRef) -> OSStatus {
@@ -141,7 +147,7 @@ final class HotKeyManager {
         }
         if eventKind == UInt32(kEventHotKeyPressed),
            pressGate.acceptPress(hotKeyID.id) {
-            switcher.perform(shortcut)
+            perform(shortcut)
         }
         return noErr
     }
