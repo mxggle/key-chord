@@ -1,0 +1,21 @@
+{
+  "name": "keychord-promo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "prepare-assets": "mkdir -p public && cp ../recording.mp4 public/recording.mp4 && cp ../../packaging/AppIcon.png public/app-icon.png",
+    "studio": "pnpm run prepare-assets && remotion studio src/index.ts",
+    "render": "pnpm run prepare-assets && remotion render src/index.ts KeyChordPromo ../keychord-promo.mp4 --codec h264 --crf 17 --public-dir public"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.499",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "remotion": "4.0.499"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3"
+  }
+}

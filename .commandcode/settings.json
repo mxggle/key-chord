@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(swift:*)",
+      "Shell(git:*)",
+      "Shell(pkill:*)",
+      "Shell(sleep:*)",
+      "Shell(pgrep:*)",
+      "Shell(.build/arm64-apple-macosx/debug/KeyChord:*)",
+      "Shell(mkdir:*)",
+      "Shell(cp:*)",
+      "Shell(pgrep -x KeyChord && unzip -l /dev/null 2>/dev/null; ls .build/arm64-apple-macosx/debug/KeyChord_KeyChord.bundle/)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}

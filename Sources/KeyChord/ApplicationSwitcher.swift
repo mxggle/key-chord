@@ -55,6 +55,8 @@ enum SwitchOutcome: String, Equatable, Sendable {
     case activated
     case hidden
     case launched
+    /// A text action delivered its payload to a URL or another app.
+    case sent
     case ignored
 
     var countsAsSwitch: Bool {
@@ -71,13 +73,44 @@ final class ApplicationSwitcher {
 
     @discardableResult
     func perform(_ shortcut: ShortcutDefinition) -> SwitchOutcome {
-        NSLog("KeyChord performing shortcut: %@ (%@)", shortcut.name, shortcut.bundleIdentifier)
+        perform(
+            bundleIdentifier: shortcut.bundleIdentifier,
+            name: shortcut.name,
+            // An app shortcut that does not hide when frontmost is exactly an
+            // `activate` step: pressing it while the app is already in front
+            // leaves the screen alone.
+            mode: shortcut.hideWhenFrontmost ? .toggle : .activate,
+            launchIfNeeded: shortcut.launchIfNeeded,
+            activateAllWindows: shortcut.activateAllWindows
+        )
+    }
+
+    /// The one place an application is activated or hidden.
+    ///
+    /// A chord press and a workflow's app step both land here, so "press the
+    /// chord again to hide it" behaves the same however it was reached.
+    @discardableResult
+    func perform(
+        bundleIdentifier: String,
+        name: String,
+        mode: AppStepMode,
+        launchIfNeeded: Bool,
+        activateAllWindows: Bool
+    ) -> SwitchOutcome {
+        NSLog("KeyChord performing %@ on %@ (%@)", mode.rawValue, name, bundleIdentifier)
         if let application = workspace.runningApplications(
-            bundleIdentifier: shortcut.bundleIdentifier
+            bundleIdentifier: bundleIdentifier
         ).first {
+            if mode == .hide {
+                guard !application.isHidden else { return .ignored }
+                NSLog("KeyChord hiding app: %@", name)
+                _ = application.hide()
+                return .hidden
+            }
+
             if application.isActive {
-                guard shortcut.hideWhenFrontmost else { return .ignored }
-                NSLog("KeyChord hiding frontmost app: %@", shortcut.name)
+                guard mode == .toggle else { return .ignored }
+                NSLog("KeyChord hiding frontmost app: %@", name)
                 _ = application.hide()
                 return .hidden
             }
@@ -86,37 +119,38 @@ final class ApplicationSwitcher {
                 _ = application.unhide()
             }
             let didActivate: Bool
-            if shortcut.activateAllWindows {
+            if activateAllWindows {
                 didActivate = application.activateAllWindows()
             } else {
                 didActivate = application.activateFrontWindow()
             }
-            NSLog("KeyChord direct activation result for %@: %d", shortcut.name, didActivate ? 1 : 0)
+            NSLog("KeyChord direct activation result for %@: %d", name, didActivate ? 1 : 0)
             if didActivate {
                 NSLog(
                     "KeyChord refreshing %@ through NSWorkspace to reopen closed windows",
-                    shortcut.bundleIdentifier
+                    bundleIdentifier
                 )
             } else {
                 NSLog(
                     "KeyChord activation was refused for %@; retrying through NSWorkspace",
-                    shortcut.bundleIdentifier
+                    bundleIdentifier
                 )
             }
             // Direct activation can succeed by changing only the menu bar when
             // an app's last window was closed. Launch Services follows the same
             // reopen contract as clicking the Dock icon: existing windows stay
             // intact, while a windowless process gets a chance to create one.
-            workspace.openApplication(bundleIdentifier: shortcut.bundleIdentifier)
+            workspace.openApplication(bundleIdentifier: bundleIdentifier)
             return .activated
         }
 
-        guard shortcut.launchIfNeeded else {
-            NSLog("KeyChord app %@ is not running and launchIfNeeded is false", shortcut.name)
+        guard mode != .hide else { return .ignored }
+        guard launchIfNeeded else {
+            NSLog("KeyChord app %@ is not running and launchIfNeeded is false", name)
             return .ignored
         }
-        NSLog("KeyChord launching stopped app: %@ (%@)", shortcut.name, shortcut.bundleIdentifier)
-        workspace.openApplication(bundleIdentifier: shortcut.bundleIdentifier)
+        NSLog("KeyChord launching stopped app: %@ (%@)", name, bundleIdentifier)
+        workspace.openApplication(bundleIdentifier: bundleIdentifier)
         return .launched
     }
 }

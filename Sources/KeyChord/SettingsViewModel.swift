@@ -8,6 +8,8 @@ final class SettingsViewModel: ObservableObject {
     @Published var configuration: SwitcherConfiguration
     @Published var searchText = ""
     @Published var selectedSection: SettingsSection? = .shortcuts
+    /// The workflow open in the step editor, if any. Nil means the list.
+    @Published var editingWorkflowID: String?
     @Published private(set) var feedbackMessage: String?
     @Published private(set) var feedbackIsError = false
     @Published private(set) var launchAtLoginEnabled: Bool
@@ -16,6 +18,9 @@ final class SettingsViewModel: ObservableObject {
 
     private let store: ConfigurationStore
     private let statistics: UsageStatisticsStore?
+    /// Backs the editor's preview and its Test button. Previewing never opens
+    /// anything — `plan` resolves the steps without performing them.
+    private let workflowRunner = WorkflowRunner(pasteboard: CachingPasteboard())
     private let onApply: (SwitcherConfiguration) -> Void
     private var persistedConfiguration: SwitcherConfiguration
     private var feedbackSequence = 0
@@ -48,15 +53,32 @@ final class SettingsViewModel: ObservableObject {
         }
     }
 
+    /// The Shortcuts page lists apps and text actions. Workflows have a page of
+    /// their own, and showing them in both lists only makes both lists longer.
     var filteredShortcuts: [ShortcutDefinition] {
+        matching(appShortcuts)
+    }
+
+    var appShortcuts: [ShortcutDefinition] {
+        configuration.shortcuts.filter { !$0.isWorkflow }
+    }
+
+    var workflows: [ShortcutDefinition] {
+        configuration.shortcuts.filter(\.isWorkflow)
+    }
+
+    var filteredWorkflows: [ShortcutDefinition] {
+        matching(workflows)
+    }
+
+    private func matching(_ shortcuts: [ShortcutDefinition]) -> [ShortcutDefinition] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else {
-            return configuration.shortcuts
-        }
-        return configuration.shortcuts.filter { shortcut in
+        guard !query.isEmpty else { return shortcuts }
+        return shortcuts.filter { shortcut in
             shortcut.name.localizedCaseInsensitiveContains(query)
                 || shortcut.bundleIdentifier.localizedCaseInsensitiveContains(query)
                 || shortcut.displayShortcut.localizedCaseInsensitiveContains(query)
+                || shortcut.subtitle.localizedCaseInsensitiveContains(query)
         }
     }
 
@@ -85,13 +107,26 @@ final class SettingsViewModel: ObservableObject {
         }
     }
 
+    /// A binding that keeps working while the list moves underneath it.
+    ///
+    /// Rows are looked up by ID rather than by a captured index, so removing or
+    /// reordering a shortcut while one of its controls is on screen writes to
+    /// the right row — or to none at all — instead of whatever moved into that
+    /// slot. `snapshot` is only ever read in the window between a removal and
+    /// SwiftUI dropping the row.
     func binding(forShortcutID id: String) -> Binding<ShortcutDefinition>? {
         guard let index = configuration.shortcuts.firstIndex(where: { $0.id == id }) else {
             return nil
         }
+        let snapshot = configuration.shortcuts[index]
         return Binding(
-            get: { self.configuration.shortcuts[index] },
-            set: { self.configuration.shortcuts[index] = $0 }
+            get: { self.configuration.shortcuts.first { $0.id == id } ?? snapshot },
+            set: { newValue in
+                guard let index = self.configuration.shortcuts.firstIndex(where: {
+                    $0.id == id
+                }) else { return }
+                self.configuration.shortcuts[index] = newValue
+            }
         )
     }
 
@@ -177,13 +212,24 @@ final class SettingsViewModel: ObservableObject {
 
     func revert() {
         configuration = persistedConfiguration
+        closeEditorIfWorkflowIsGone()
         setFeedback("Unsaved changes were discarded.")
+    }
+
+    /// Reverting or reloading can take away the workflow being edited. Falling
+    /// back to the list is better than an editor bound to nothing.
+    private func closeEditorIfWorkflowIsGone() {
+        guard let editingWorkflowID else { return }
+        if !configuration.shortcuts.contains(where: { $0.id == editingWorkflowID }) {
+            self.editingWorkflowID = nil
+        }
     }
 
     func replacePersistedConfiguration(_ newConfiguration: SwitcherConfiguration) {
         guard !isDirty else { return }
         configuration = newConfiguration
         persistedConfiguration = newConfiguration
+        closeEditorIfWorkflowIsGone()
         refreshStatistics()
         setFeedback(nil)
     }
@@ -193,11 +239,13 @@ final class SettingsViewModel: ObservableObject {
         setFeedback("Defaults restored. Save to apply them.")
     }
 
-    func addApplication() {
+    /// Runs the Choose-an-Application panel. Shared by the Add button and by a
+    /// workflow's app step, so both name an app the same way.
+    func chooseApplication(prompt: String, message: String) -> (identifier: String, name: String)? {
         let panel = NSOpenPanel()
         panel.title = "Choose an application"
-        panel.prompt = "Add Application"
-        panel.message = "Select the application you want to activate with a shortcut."
+        panel.prompt = prompt
+        panel.message = message
         panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = false
@@ -206,33 +254,38 @@ final class SettingsViewModel: ObservableObject {
         panel.resolvesAliases = true
 
         guard panel.runModal() == .OK, let applicationURL = panel.url else {
-            return
+            return nil
         }
         guard applicationURL.pathExtension.lowercased() == "app",
               let bundle = Bundle(url: applicationURL),
               let bundleIdentifier = bundle.bundleIdentifier,
               !bundleIdentifier.isEmpty else {
             setFeedback("The selected item is not a valid macOS application.", isError: true)
+            return nil
+        }
+        let displayName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? applicationURL.deletingPathExtension().lastPathComponent
+        return (bundleIdentifier, displayName)
+    }
+
+    func addApplication() {
+        guard let chosen = chooseApplication(
+            prompt: "Add Application",
+            message: "Select the application you want to activate with a shortcut."
+        ) else {
             return
         }
+        let bundleIdentifier = chosen.identifier
         guard !configuration.shortcuts.contains(where: {
-            $0.bundleIdentifier == bundleIdentifier
+            $0.bundleIdentifier == bundleIdentifier && !$0.isWorkflow
         }) else {
             setFeedback("That application already has a shortcut.", isError: true)
             return
         }
 
-        let displayName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
-            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
-            ?? applicationURL.deletingPathExtension().lastPathComponent
-        let baseID = slug(displayName)
-        var identifier = baseID
-        var suffix = 2
-        let existingIDs = Set(configuration.shortcuts.map(\.id))
-        while existingIDs.contains(identifier) {
-            identifier = "\(baseID)-\(suffix)"
-            suffix += 1
-        }
+        let displayName = chosen.name
+        let identifier = uniqueID(basedOn: displayName)
 
         configuration.shortcuts.append(
             ShortcutDefinition(
@@ -249,8 +302,124 @@ final class SettingsViewModel: ObservableObject {
         setFeedback("\(displayName) added. Record a shortcut, then enable it.")
     }
 
+    // MARK: - Workflows
+
+    /// Adds a workflow and opens it in the step editor. A preset is only a
+    /// starting list of steps — nothing about it stays special afterwards.
+    @discardableResult
+    func addWorkflow(_ preset: WorkflowPreset = .blank) -> String {
+        let identifier = uniqueID(basedOn: preset.id)
+        configuration.shortcuts.append(preset.makeShortcut(id: identifier))
+        searchText = ""
+        selectedSection = .workflows
+        editingWorkflowID = identifier
+        setFeedback("\(preset.name) added. Record a shortcut, then enable it.")
+        return identifier
+    }
+
+    func duplicateShortcut(id: String) {
+        guard let index = configuration.shortcuts.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        var copy = configuration.shortcuts[index]
+        copy.id = uniqueID(basedOn: "\(copy.id)-copy")
+        copy.name = String("\(copy.name) Copy".prefix(80))
+        // A duplicate never inherits the chord: two shortcuts on one chord is
+        // the one thing the validator refuses outright.
+        copy.key = ""
+        copy.modifiers = []
+        copy.enabled = false
+        if var workflow = copy.workflow {
+            workflow.acceptsSelection = false
+            copy.action = .workflow(workflow)
+        }
+        configuration.shortcuts.insert(copy, at: index + 1)
+        if copy.isWorkflow {
+            editingWorkflowID = copy.id
+        }
+        setFeedback("\(copy.name) added. Record a shortcut, then enable it.")
+    }
+
+    /// Rewrites a text action as the workflow that does the same thing, so the
+    /// step editor can take over an action created before workflows existed.
+    func convertToWorkflow(id: String) {
+        guard let index = configuration.shortcuts.firstIndex(where: { $0.id == id }),
+              let action = configuration.shortcuts[index].sendTextAction else { return }
+        configuration.shortcuts[index].action = .workflow(action.asWorkflow())
+        selectedSection = .workflows
+        editingWorkflowID = id
+        setFeedback(
+            "\(configuration.shortcuts[index].name) is now a workflow. Save to apply."
+        )
+    }
+
+    /// What the workflow would do right now, resolved by the runner itself so
+    /// the preview cannot drift from the behaviour.
+    func preview(_ shortcut: ShortcutDefinition) -> WorkflowReport? {
+        guard let workflow = shortcut.workflow else { return nil }
+        return workflowRunner.plan(workflow, for: shortcut)
+    }
+
+    /// Runs the workflow for real, exactly as pressing its chord would.
+    func runNow(_ shortcut: ShortcutDefinition) {
+        guard let workflow = shortcut.workflow else { return }
+        setFeedback("Running \(shortcut.name)…")
+        workflowRunner.run(workflow, for: shortcut) { [weak self] report in
+            self?.setFeedback(
+                report.stoppedReason.map { "Stopped — \($0)" } ?? "\(report.lines.count) steps ran.",
+                isError: report.didStop
+            )
+        }
+    }
+
+    /// Only one shortcut can be reached from the Services menu, because macOS
+    /// reads service entries from a static Info.plist. Choosing a new one has
+    /// to clear the old one rather than add a second.
+    func setAcceptsSelection(_ accepts: Bool, forShortcutID id: String) {
+        for index in configuration.shortcuts.indices {
+            let isTarget = configuration.shortcuts[index].id == id
+            let current = configuration.shortcuts[index].acceptsSelection
+            let newValue = isTarget ? accepts : (accepts ? false : current)
+            guard current != newValue else { continue }
+            switch configuration.shortcuts[index].action {
+            case .switchApp:
+                continue
+            case .sendText(var action):
+                action.acceptsSelection = newValue
+                configuration.shortcuts[index].action = .sendText(action)
+            case .workflow(var workflow):
+                workflow.acceptsSelection = newValue
+                configuration.shortcuts[index].action = .workflow(workflow)
+            }
+        }
+        setFeedback(
+            accepts
+                ? "\"Send Selection to KeyChord\" now runs this one. Save to apply."
+                : "This no longer accepts a selection. Save to apply."
+        )
+    }
+
+    var selectionActionName: String? {
+        configuration.shortcuts.first(where: \.acceptsSelection)?.name
+    }
+
+    private func uniqueID(basedOn base: String) -> String {
+        let baseID = slug(base)
+        var identifier = baseID
+        var suffix = 2
+        let existingIDs = Set(configuration.shortcuts.map(\.id))
+        while existingIDs.contains(identifier) {
+            identifier = "\(baseID)-\(suffix)"
+            suffix += 1
+        }
+        return identifier
+    }
+
     func removeShortcut(id: String) {
         configuration.shortcuts.removeAll { $0.id == id }
+        if editingWorkflowID == id {
+            editingWorkflowID = nil
+        }
         setFeedback("Shortcut removed. Save to apply the change.")
     }
 
@@ -344,6 +513,7 @@ final class SettingsViewModel: ObservableObject {
 
 enum SettingsSection: String, CaseIterable, Identifiable {
     case shortcuts
+    case workflows
     case statistics
     case general
     case about
@@ -353,6 +523,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .shortcuts: "Shortcuts"
+        case .workflows: "Workflows"
         case .statistics: "Statistics"
         case .general: "General"
         case .about: "About"
@@ -362,6 +533,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .shortcuts: "command.square"
+        case .workflows: "wand.and.stars"
         case .statistics: "chart.bar.xaxis"
         case .general: "gearshape"
         case .about: "info.circle"

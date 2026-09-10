@@ -1,10 +1,12 @@
 import Foundation
 
-/// Counters for one local calendar day, keyed by bundle identifier.
+/// Counters for one local calendar day, keyed by `ShortcutDefinition.statisticsKey`.
 ///
 /// Bundle identifiers outlive shortcut IDs (an app can be renamed, removed and
-/// re-added), so they are what the log remembers. Display names are resolved
-/// from the current configuration when a summary is built.
+/// re-added), so they are what the log remembers for app shortcuts. Text actions
+/// have no app of their own and fall back to an `action:`-namespaced key.
+/// Display names are resolved from the current configuration when a summary is
+/// built.
 struct UsageDay: Codable, Equatable, Sendable {
     var date: String
     var counts: [String: Int]
@@ -112,12 +114,30 @@ enum UsageCalendar {
 /// A read-only view of the log, resolved against the current shortcut list.
 struct UsageSummary: Equatable, Sendable {
     struct AppUsage: Identifiable, Equatable, Sendable {
+        /// The log key, which is a bundle identifier for app shortcuts and an
+        /// `action:` namespaced key for text actions.
         let bundleIdentifier: String
+        /// The app whose icon represents this row, empty when there is none.
+        let iconBundleIdentifier: String
         let name: String
         let shortcut: String
         let count: Int
 
         var id: String { bundleIdentifier }
+
+        init(
+            bundleIdentifier: String,
+            iconBundleIdentifier: String? = nil,
+            name: String,
+            shortcut: String,
+            count: Int
+        ) {
+            self.bundleIdentifier = bundleIdentifier
+            self.iconBundleIdentifier = iconBundleIdentifier ?? bundleIdentifier
+            self.name = name
+            self.shortcut = shortcut
+            self.count = count
+        }
     }
 
     struct DayBar: Identifiable, Equatable, Sendable {
@@ -179,18 +199,19 @@ struct UsageSummary: Equatable, Sendable {
             retainedDays: windowDays,
             calendar: calendar
         )
-        let shortcutsByBundle = Dictionary(
-            shortcuts.map { ($0.bundleIdentifier, $0) },
+        let shortcutsByKey = Dictionary(
+            shortcuts.map { ($0.statisticsKey, $0) },
             uniquingKeysWith: { first, _ in first }
         )
 
         func usage(_ counts: [String: Int]) -> [AppUsage] {
             counts
-                .map { bundleIdentifier, count in
-                    let shortcut = shortcutsByBundle[bundleIdentifier]
+                .map { key, count in
+                    let shortcut = shortcutsByKey[key]
                     return AppUsage(
-                        bundleIdentifier: bundleIdentifier,
-                        name: shortcut?.name ?? bundleIdentifier,
+                        bundleIdentifier: key,
+                        iconBundleIdentifier: shortcut?.iconBundleIdentifier ?? key,
+                        name: shortcut?.name ?? key,
                         shortcut: shortcut?.displayShortcut ?? "",
                         count: count
                     )
@@ -206,10 +227,11 @@ struct UsageSummary: Equatable, Sendable {
         let windowDaysWithUse = log.days.filter { $0.date >= cutoff && $0.total > 0 }
         let enabledShortcuts = shortcuts.filter { $0.enabled && !$0.key.isEmpty }
         let dormant = enabledShortcuts
-            .filter { windowTotals[$0.bundleIdentifier, default: 0] == 0 }
+            .filter { windowTotals[$0.statisticsKey, default: 0] == 0 }
             .map {
                 AppUsage(
-                    bundleIdentifier: $0.bundleIdentifier,
+                    bundleIdentifier: $0.statisticsKey,
+                    iconBundleIdentifier: $0.iconBundleIdentifier,
                     name: $0.name,
                     shortcut: $0.displayShortcut,
                     count: 0
@@ -247,7 +269,7 @@ struct UsageSummary: Equatable, Sendable {
             bars: bars,
             dormant: dormant,
             chordsUsed: enabledShortcuts.filter {
-                windowTotals[$0.bundleIdentifier, default: 0] > 0
+                windowTotals[$0.statisticsKey, default: 0] > 0
             }.count,
             chordsEnabled: enabledShortcuts.count
         )
@@ -303,7 +325,7 @@ final class UsageStatisticsStore: @unchecked Sendable {
             lock.unlock()
             return
         }
-        log.record(bundleIdentifier: shortcut.bundleIdentifier, on: dayKey)
+        log.record(bundleIdentifier: shortcut.statisticsKey, on: dayKey)
         log.prune(before: cutoff)
         isDirty = true
         let shouldSchedule = !flushScheduled

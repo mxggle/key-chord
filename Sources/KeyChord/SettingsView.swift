@@ -102,6 +102,15 @@ struct SettingsView: View {
         switch viewModel.selectedSection ?? .shortcuts {
         case .shortcuts:
             shortcutsPage
+        case .workflows:
+            WorkflowsPane(viewModel: viewModel) { id, key, modifiers in
+                shortcutConflict = viewModel.assignShortcut(
+                    to: id,
+                    key: key,
+                    modifiers: modifiers
+                )
+            }
+            .safeAreaInset(edge: .bottom) { saveBar }
         case .statistics:
             statisticsPage
         case .general:
@@ -113,7 +122,8 @@ struct SettingsView: View {
 
     private func sidebarBadge(for section: SettingsSection) -> Int {
         switch section {
-        case .shortcuts: viewModel.configuration.shortcuts.count
+        case .shortcuts: viewModel.appShortcuts.count
+        case .workflows: viewModel.workflows.count
         case .statistics: viewModel.usageSummary.todayTotal
         case .general, .about: 0
         }
@@ -129,7 +139,7 @@ struct SettingsView: View {
                     subtitle: "Switch to an app instantly. Press the same shortcut again to hide it."
                 )
 
-                if viewModel.configuration.shortcuts.isEmpty {
+                if viewModel.appShortcuts.isEmpty {
                     emptyShortcutsState
                 } else if viewModel.filteredShortcuts.isEmpty {
                     ContentUnavailableView(
@@ -180,6 +190,12 @@ struct SettingsView: View {
                                     key: key,
                                     modifiers: modifiers
                                 )
+                            },
+                            onAcceptsSelectionChange: { accepts in
+                                viewModel.setAcceptsSelection(
+                                    accepts,
+                                    forShortcutID: shortcut.id
+                                )
                             }
                         ) {
                             viewModel.removeShortcut(id: shortcut.id)
@@ -207,11 +223,11 @@ struct SettingsView: View {
         let isSearching = !viewModel.searchText
             .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if isSearching {
-            Text("\(viewModel.filteredShortcuts.count) of \(viewModel.configuration.shortcuts.count)")
+            Text("\(viewModel.filteredShortcuts.count) of \(viewModel.appShortcuts.count)")
                 .font(.callout)
                 .foregroundStyle(.tertiary)
         } else {
-            let enabledCount = viewModel.configuration.shortcuts.filter(\.enabled).count
+            let enabledCount = viewModel.appShortcuts.filter(\.enabled).count
             HStack(spacing: 5) {
                 Circle()
                     .fill(.green)
@@ -376,7 +392,7 @@ struct SettingsView: View {
             Divider()
             ForEach(Array(summary.dormant.prefix(8).enumerated()), id: \.element.id) { index, entry in
                 HStack(spacing: 12) {
-                    AppIconView(bundleIdentifier: entry.bundleIdentifier)
+                    AppIconView(bundleIdentifier: entry.iconBundleIdentifier)
                         .frame(width: 26, height: 26)
                     Text(entry.name)
                         .font(.system(size: 13, weight: .medium))
@@ -617,11 +633,29 @@ struct SettingsView: View {
     @ToolbarContentBuilder
     private var addApplicationToolbar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Button(action: viewModel.addApplication) {
-                Label("Add Application", systemImage: "plus")
+            Menu {
+                Button("Application…", action: viewModel.addApplication)
+                    .keyboardShortcut("n")
+                Divider()
+                Section("Workflows") {
+                    Button("Blank Workflow") {
+                        viewModel.addWorkflow()
+                    }
+                    .keyboardShortcut("n", modifiers: [.command, .shift])
+                    ForEach(WorkflowPreset.all) { preset in
+                        Button {
+                            viewModel.addWorkflow(preset)
+                        } label: {
+                            Label(preset.name, systemImage: preset.symbol)
+                        }
+                        .help(preset.summary)
+                    }
+                }
+            } label: {
+                Label("Add", systemImage: "plus")
             }
-            .keyboardShortcut("n")
-            .help("Add Application (⌘N)")
+            .menuIndicator(.hidden)
+            .help("Add an application or a workflow")
         }
     }
 
@@ -784,6 +818,7 @@ private struct ShortcutRow: View {
     @Binding var shortcut: ShortcutDefinition
     var issue: String?
     let onShortcutChange: (String, [ShortcutModifier]) -> Void
+    let onAcceptsSelectionChange: (Bool) -> Void
     let onRemove: () -> Void
 
     @State private var isHovering = false
@@ -798,10 +833,18 @@ private struct ShortcutRow: View {
                 Text(shortcut.name)
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
-                Text(shortcut.bundleIdentifier)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
+                HStack(spacing: 5) {
+                    if shortcut.sendTextAction?.acceptsSelection == true {
+                        Image(systemName: "text.cursor")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                            .help("Also available as \"Send Selection to KeyChord\" in the Services menu")
+                    }
+                    Text(shortcut.subtitle)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
             }
             .opacity(shortcut.enabled ? 1 : 0.55)
 
@@ -874,11 +917,23 @@ private struct ShortcutRow: View {
             isRenaming = true
         }
         Divider()
-        Toggle("Launch if closed", isOn: $shortcut.launchIfNeeded)
-        Toggle("Hide when active", isOn: $shortcut.hideWhenFrontmost)
-        Toggle("Activate all windows", isOn: $shortcut.activateAllWindows)
-        Divider()
-        Button("Remove Application", role: .destructive, action: onRemove)
+        if let action = shortcut.sendTextAction {
+            Toggle(
+                "Accept selection from Services menu",
+                isOn: Binding(
+                    get: { action.acceptsSelection },
+                    set: { onAcceptsSelectionChange($0) }
+                )
+            )
+            Divider()
+            Button("Remove Action", role: .destructive, action: onRemove)
+        } else {
+            Toggle("Launch if closed", isOn: $shortcut.launchIfNeeded)
+            Toggle("Hide when active", isOn: $shortcut.hideWhenFrontmost)
+            Toggle("Activate all windows", isOn: $shortcut.activateAllWindows)
+            Divider()
+            Button("Remove Application", role: .destructive, action: onRemove)
+        }
     }
 
     private func commitRename() {
@@ -889,14 +944,24 @@ private struct ShortcutRow: View {
 
     private var applicationIcon: some View {
         Group {
-            if let applicationURL = NSWorkspace.shared.urlForApplication(
-                withBundleIdentifier: shortcut.bundleIdentifier
-            ) {
+            if !shortcut.iconBundleIdentifier.isEmpty,
+               let applicationURL = NSWorkspace.shared.urlForApplication(
+                   withBundleIdentifier: shortcut.iconBundleIdentifier
+               ) {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: applicationURL.path))
                     .resizable()
                     .interpolation(.high)
+                    .overlay(alignment: .bottomTrailing) {
+                        if shortcut.isTextAction {
+                            Image(systemName: "text.bubble.fill")
+                                .font(.system(size: 11))
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(.white, Color.accentColor)
+                                .padding(1)
+                        }
+                    }
             } else {
-                Image(systemName: "app.dashed")
+                Image(systemName: shortcut.isTextAction ? "text.bubble" : "app.dashed")
                     .resizable()
                     .scaledToFit()
                     .padding(7)
@@ -982,7 +1047,7 @@ private struct UsageLeaderboardRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AppIconView(bundleIdentifier: usage.bundleIdentifier)
+            AppIconView(bundleIdentifier: usage.iconBundleIdentifier)
                 .frame(width: 26, height: 26)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -1034,7 +1099,7 @@ private struct ChordBadge: View {
     }
 }
 
-private struct AppIconView: View {
+struct AppIconView: View {
     let bundleIdentifier: String
 
     var body: some View {

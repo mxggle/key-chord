@@ -44,6 +44,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        // Registers the "Send Selection to KeyChord" entry declared in
+        // Info.plist. This is how a selection reaches KeyChord without
+        // Accessibility: the frontmost app hands it over, macOS passes the
+        // pasteboard in, and no permission is involved. Only a real .app
+        // bundle known to Launch Services gets the menu item — it will never
+        // appear when running through `swift run`.
+        NSApp.servicesProvider = self
+        NSUpdateDynamicServices()
         configureStatusItem()
         reloadConfiguration()
         if CommandLine.arguments.contains("--diagnose-status-item") {
@@ -191,7 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     )
                     item.target = self
                     item.representedObject = registration.shortcut
-                    item.image = menuIcon(for: registration.shortcut.bundleIdentifier)
+                    item.image = menuIcon(for: registration.shortcut)
                     if registration.error != nil {
                         let icon = NSImage(
                             systemSymbolName: "exclamationmark.triangle.fill",
@@ -253,10 +261,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.menu = menu
     }
 
-    private func menuIcon(for bundleIdentifier: String) -> NSImage? {
-        guard let applicationURL = NSWorkspace.shared.urlForApplication(
-            withBundleIdentifier: bundleIdentifier
-        ) else {
+    private func menuIcon(for shortcut: ShortcutDefinition) -> NSImage? {
+        guard !shortcut.iconBundleIdentifier.isEmpty,
+              let applicationURL = NSWorkspace.shared.urlForApplication(
+                  withBundleIdentifier: shortcut.iconBundleIdentifier
+              ) else {
+            if shortcut.isTextAction || shortcut.isWorkflow {
+                let icon = NSImage(
+                    systemSymbolName: shortcut.isWorkflow ? "wand.and.stars" : "text.bubble",
+                    accessibilityDescription: shortcut.isWorkflow ? "Workflow" : "Text action"
+                )
+                icon?.isTemplate = true
+                return icon
+            }
             let icon = NSImage(
                 systemSymbolName: "app.dashed",
                 accessibilityDescription: "Application not installed"
@@ -283,6 +300,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openStatistics() {
         openSettings()
         settingsWindowController?.viewModel.showStatistics()
+    }
+
+    /// Entry point for the Services menu. `NSMessage` in Info.plist names this
+    /// selector, and macOS puts the frontmost app's selection on `pasteboard`.
+    @objc func sendSelectionToKeyChord(
+        _ pasteboard: NSPasteboard,
+        userData: String?,
+        error: AutoreleasingUnsafeMutablePointer<NSString?>
+    ) {
+        guard let selection = pasteboard.string(forType: .string),
+              !selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            error.pointee = "There was no text in the selection." as NSString
+            return
+        }
+        guard let shortcut = selectionAction() else {
+            error.pointee = """
+                No KeyChord action accepts a selection. Turn on                 "Accept selection from Services menu" for one of your actions or workflows.
+                """ as NSString
+            return
+        }
+        hotKeyManager.perform(shortcut, providedText: selection)
+    }
+
+    /// The action the Services menu routes to.
+    ///
+    /// macOS reads service entries from a static Info.plist, so there is one
+    /// menu item and it points at the first action that opted in. Such an
+    /// action does not need a chord — a Services-only action is legitimate,
+    /// which is why `enabled` is not part of this test.
+    private func selectionAction() -> ShortcutDefinition? {
+        configuration?.shortcuts.first(where: \.acceptsSelection)
     }
 
     @objc private func activateShortcut(_ sender: NSMenuItem) {

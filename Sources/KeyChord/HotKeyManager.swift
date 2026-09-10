@@ -22,6 +22,8 @@ final class HotKeyManager {
     private static let signature: OSType = 0x4B43_4844 // "KCHD"
 
     private let switcher: ApplicationSwitcher
+    private let actionRunner: ActionRunner
+    private let workflowRunner: WorkflowRunner
     private let statistics: UsageStatisticsStore?
     private var eventHandler: EventHandlerRef?
     private var hotKeyRefs: [EventHotKeyRef] = []
@@ -30,9 +32,13 @@ final class HotKeyManager {
 
     init(
         switcher: ApplicationSwitcher = ApplicationSwitcher(),
+        actionRunner: ActionRunner = ActionRunner(),
+        workflowRunner: WorkflowRunner = WorkflowRunner(),
         statistics: UsageStatisticsStore? = nil
     ) {
         self.switcher = switcher
+        self.actionRunner = actionRunner
+        self.workflowRunner = workflowRunner
         self.statistics = statistics
         var eventTypes = [
             EventTypeSpec(
@@ -114,11 +120,30 @@ final class HotKeyManager {
         pressGate.reset()
     }
 
-    /// Performs the same activation flow a hot-key press would trigger.
-    /// Used by menu-bar items so clicking an entry matches pressing its shortcut.
-    func perform(_ shortcut: ShortcutDefinition) {
-        let outcome = switcher.perform(shortcut)
-        statistics?.record(shortcut, outcome: outcome)
+    /// Performs the same flow a hot-key press would trigger. Used by menu-bar
+    /// items so clicking an entry matches pressing its shortcut, and by the
+    /// Services provider, which supplies the selection as `providedText`.
+    func perform(_ shortcut: ShortcutDefinition, providedText: String? = nil) {
+        switch shortcut.action {
+        case .switchApp:
+            statistics?.record(shortcut, outcome: switcher.perform(shortcut))
+        case .sendText(let action):
+            statistics?.record(
+                shortcut,
+                outcome: actionRunner.run(action, for: shortcut, providedText: providedText)
+            )
+        case .workflow(let workflow):
+            // A workflow starts on the next turn of the run loop and can wait
+            // part-way through, so its outcome is recorded from the completion
+            // rather than inline.
+            workflowRunner.run(
+                workflow,
+                for: shortcut,
+                providedText: providedText
+            ) { [statistics] report in
+                statistics?.record(shortcut, outcome: report.outcome)
+            }
+        }
     }
 
     fileprivate func handle(event: EventRef) -> OSStatus {

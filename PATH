@@ -1,0 +1,210 @@
+{
+  "settings" : {
+    "recordUsageStatistics" : true,
+    "showDockIcon" : true,
+    "showMenuBarIcon" : true,
+    "showShortcutsInMenu" : true
+  },
+  "shortcuts" : [
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.apple.ActivityMonitor",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "activity-monitor",
+      "key" : "l",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Activity Monitor"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.google.antigravity",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "antigravity",
+      "key" : "c",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option",
+        "shift"
+      ],
+      "name" : "Antigravity"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.openai.chat",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "chatgpt",
+      "key" : "q",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "ChatGPT"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.google.Chrome",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "chrome",
+      "key" : "a",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Chrome"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.anthropic.claudefordesktop",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "claude",
+      "key" : "x",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Claude Code"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.openai.codex",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "codex",
+      "key" : "c",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Codex"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.apple.finder",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "finder",
+      "key" : "1",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Finder"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.nousresearch.hermes",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "hermes",
+      "key" : "r",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Hermes"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "jp.naver.line.mac",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "line",
+      "key" : "q",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option",
+        "shift"
+      ],
+      "name" : "LINE"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "notion.id",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "notion",
+      "key" : "e",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option",
+        "shift"
+      ],
+      "name" : "Notion"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "md.obsidian",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "obsidian",
+      "key" : "e",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Obsidian"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "ru.keepcoder.Telegram",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "telegram",
+      "key" : "3",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Telegram"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.microsoft.VSCode",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "vscode",
+      "key" : "z",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "VS Code"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "dev.warp.Warp-Stable",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "warp",
+      "key" : "2",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option"
+      ],
+      "name" : "Warp"
+    },
+    {
+      "activateAllWindows" : true,
+      "bundleIdentifier" : "com.tencent.xinWeChat",
+      "enabled" : true,
+      "hideWhenFrontmost" : true,
+      "id" : "wechat",
+      "key" : "w",
+      "launchIfNeeded" : true,
+      "modifiers" : [
+        "option",
+        "shift"
+      ],
+      "name" : "WeChat"
+    }
+  ],
+  "version" : 1
+}
