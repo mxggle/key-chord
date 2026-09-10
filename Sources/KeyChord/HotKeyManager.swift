@@ -15,9 +15,13 @@ private func carbonHotKeyHandler(
         return OSStatus(eventNotHandledErr)
     }
     let manager = Unmanaged<HotKeyManager>.fromOpaque(userData).takeUnretainedValue()
-    return manager.handle(event: event)
+    // Carbon invokes this synchronously on the application event loop. The event
+    // is borrowed only for this call and never crosses a queue or suspension.
+    nonisolated(unsafe) let borrowedEvent = event
+    return MainActor.assumeIsolated { manager.handle(event: borrowedEvent) }
 }
 
+@MainActor
 final class HotKeyManager {
     private static let signature: OSType = 0x4B43_4844 // "KCHD"
 
@@ -27,6 +31,12 @@ final class HotKeyManager {
     private var hotKeyRefs: [EventHotKeyRef] = []
     private var shortcutsByID: [UInt32: ShortcutDefinition] = [:]
     private var pressGate = HotKeyPressGate()
+    private var windowOperation: Task<Void, Never>?
+    private var recordingObserver: NSObjectProtocol?
+    private var configuredShortcuts: [ShortcutDefinition] = []
+    private var isRecording = false
+    var onRegistrationsChanged: (([HotKeyRegistration]) -> Void)?
+    var onWindowResult: ((ShortcutDefinition, WindowSwitchResult) -> Void)?
 
     init(
         switcher: ApplicationSwitcher = ApplicationSwitcher(),
@@ -34,6 +44,21 @@ final class HotKeyManager {
     ) {
         self.switcher = switcher
         self.statistics = statistics
+        recordingObserver = NotificationCenter.default.addObserver(
+            forName: .shortcutRecordingChanged, object: nil, queue: .main
+        ) { [weak self] notification in
+            let recording = notification.object as? Bool ?? false
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.isRecording = recording
+                if recording {
+                    self.removeHotKeys()
+                } else {
+                    let registrations = self.register(self.configuredShortcuts)
+                    self.onRegistrationsChanged?(registrations)
+                }
+            }
+        }
         var eventTypes = [
             EventTypeSpec(
                 eventClass: OSType(kEventClassKeyboard),
@@ -57,7 +82,8 @@ final class HotKeyManager {
         }
     }
 
-    deinit {
+    isolated deinit {
+        if let recordingObserver { NotificationCenter.default.removeObserver(recordingObserver) }
         unregisterAll()
         if let eventHandler {
             RemoveEventHandler(eventHandler)
@@ -65,7 +91,9 @@ final class HotKeyManager {
     }
 
     func register(_ shortcuts: [ShortcutDefinition]) -> [HotKeyRegistration] {
-        unregisterAll()
+        removeHotKeys()
+        configuredShortcuts = shortcuts
+        guard !isRecording else { return [] }
         var results: [HotKeyRegistration] = []
 
         for (offset, shortcut) in shortcuts.filter(\.enabled).enumerated() {
@@ -106,6 +134,11 @@ final class HotKeyManager {
     }
 
     func unregisterAll() {
+        configuredShortcuts = []
+        removeHotKeys()
+    }
+
+    private func removeHotKeys() {
         for reference in hotKeyRefs {
             UnregisterEventHotKey(reference)
         }
@@ -117,6 +150,19 @@ final class HotKeyManager {
     /// Performs the same activation flow a hot-key press would trigger.
     /// Used by menu-bar items so clicking an entry matches pressing its shortcut.
     func perform(_ shortcut: ShortcutDefinition) {
+        // Keep slow Accessibility IPC out of the Carbon callback and coalesce
+        // presses while a window action is in flight instead of queuing stale toggles.
+        if shortcut.windowTarget != nil {
+            guard windowOperation == nil else { return }
+            windowOperation = Task { @MainActor [weak self] in
+                let result = await WindowShortcutService.shared.perform(shortcut)
+                guard let self else { return }
+                self.windowOperation = nil
+                self.statistics?.record(shortcut, outcome: result.outcome)
+                self.onWindowResult?(shortcut, result)
+            }
+            return
+        }
         let outcome = switcher.perform(shortcut)
         statistics?.record(shortcut, outcome: outcome)
     }

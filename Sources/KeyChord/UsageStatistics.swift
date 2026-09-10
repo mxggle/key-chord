@@ -181,7 +181,7 @@ struct UsageSummary: Equatable, Sendable {
         )
         let shortcutsByBundle = Dictionary(
             shortcuts.map { ($0.bundleIdentifier, $0) },
-            uniquingKeysWith: { first, _ in first }
+            uniquingKeysWith: { first, next in first.windowTarget == nil ? first : next }
         )
 
         func usage(_ counts: [String: Int]) -> [AppUsage] {
@@ -190,7 +190,7 @@ struct UsageSummary: Equatable, Sendable {
                     let shortcut = shortcutsByBundle[bundleIdentifier]
                     return AppUsage(
                         bundleIdentifier: bundleIdentifier,
-                        name: shortcut?.name ?? bundleIdentifier,
+                        name: shortcut?.windowTarget?.applicationName ?? shortcut?.name ?? bundleIdentifier,
                         shortcut: shortcut?.displayShortcut ?? "",
                         count: count
                     )
@@ -204,13 +204,18 @@ struct UsageSummary: Equatable, Sendable {
 
         let windowTotals = log.totals(from: cutoff)
         let windowDaysWithUse = log.days.filter { $0.date >= cutoff && $0.total > 0 }
-        let enabledShortcuts = shortcuts.filter { $0.enabled && !$0.key.isEmpty }
+        // Counters remain per application. Do not present one app's activity as
+        // evidence that every window chord was used, or duplicate SwiftUI row IDs.
+        let enabledShortcuts = Array(Dictionary(
+            shortcuts.filter { $0.enabled && !$0.key.isEmpty }.map { ($0.bundleIdentifier, $0) },
+            uniquingKeysWith: { first, next in first.windowTarget == nil ? first : next }
+        ).values)
         let dormant = enabledShortcuts
             .filter { windowTotals[$0.bundleIdentifier, default: 0] == 0 }
             .map {
                 AppUsage(
                     bundleIdentifier: $0.bundleIdentifier,
-                    name: $0.name,
+                    name: $0.windowTarget?.applicationName ?? $0.name,
                     shortcut: $0.displayShortcut,
                     count: 0
                 )

@@ -54,6 +54,7 @@ final class SystemWorkspace: WorkspaceControlling {
 enum SwitchOutcome: String, Equatable, Sendable {
     case activated
     case hidden
+    case minimized
     case launched
     case ignored
 
@@ -71,6 +72,7 @@ final class ApplicationSwitcher {
 
     @discardableResult
     func perform(_ shortcut: ShortcutDefinition) -> SwitchOutcome {
+        guard shortcut.windowTarget == nil else { return .ignored }
         NSLog("KeyChord performing shortcut: %@ (%@)", shortcut.name, shortcut.bundleIdentifier)
         if let application = workspace.runningApplications(
             bundleIdentifier: shortcut.bundleIdentifier

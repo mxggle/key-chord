@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotKeyManager: HotKeyManager
     private var configuration: SwitcherConfiguration?
     private var registrations: [HotKeyRegistration] = []
+    private var windowIssues: [String: String] = [:]
     private var loadError: Error?
     private var statusItem: NSStatusItem?
     private var todayMenuItem: NSMenuItem?
@@ -44,6 +45,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        hotKeyManager.onRegistrationsChanged = { [weak self] registrations in
+            self?.registrations = registrations
+            self?.publishRegistrationIssues()
+            self?.rebuildMenu()
+        }
+        hotKeyManager.onWindowResult = { [weak self] shortcut, result in
+            self?.windowIssues[shortcut.id] = result.issue
+            self?.settingsWindowController?.viewModel.reportWindowResult(shortcut, result: result)
+            self?.rebuildMenu()
+            if result.issue != nil {
+                NSSound.beep()
+                // A failed chord should have an immediately actionable explanation,
+                // even when the menu-bar icon is hidden.
+                self?.openSettings()
+                self?.settingsWindowController?.viewModel.showWindowIssue(shortcut, result: result)
+            }
+        }
         configureStatusItem()
         reloadConfiguration()
         if CommandLine.arguments.contains("--diagnose-status-item") {
@@ -151,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             let successfulCount = registrations.filter { $0.error == nil }.count
             let status = NSMenuItem(
-                title: "\(successfulCount) of \(registrations.count) shortcuts active",
+                title: "\(successfulCount) of \(registrations.count) shortcuts registered",
                 action: nil,
                 keyEquivalent: ""
             )
@@ -200,6 +218,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         icon?.isTemplate = true
                         item.image = icon
                         item.toolTip = "macOS refused to register \(registration.shortcut.displayShortcut). Another app may already use it."
+                    } else if let issue = windowIssues[registration.shortcut.id] {
+                        item.title = "⚠︎ " + item.title
+                        item.toolTip = issue
                     } else {
                         item.toolTip = "Activate \(registration.shortcut.name)"
                     }
@@ -353,6 +374,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func applyConfiguration(_ updatedConfiguration: SwitcherConfiguration) {
         configuration = updatedConfiguration
+        windowIssues = [:]
         registrations = hotKeyManager.register(updatedConfiguration.shortcuts)
         loadError = nil
         applyDockVisibility(updatedConfiguration.settings.showDockIcon)

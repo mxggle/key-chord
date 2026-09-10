@@ -3,7 +3,7 @@ import Foundation
 enum SelfTest {
     @MainActor
     static func run() -> [String] {
-        var failures: [String] = []
+        var failures: [String] = SettingsBindingSelfTest.run() + WindowSelfTest.run() + ShortcutReplacementSelfTest.run()
 
         expect("default configuration validates", failures: &failures) {
             try ConfigurationValidator.validate(ConfigurationStore.defaultConfiguration)

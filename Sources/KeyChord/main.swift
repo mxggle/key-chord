@@ -79,6 +79,44 @@ private func runCommandLineMode(arguments: [String]) -> Int32? {
     }
 }
 
+// Isolated manual QA: no existing configuration or registered hotkeys are touched.
+if CommandLine.arguments.contains("--preview-settings") {
+    let application = NSApplication.shared
+    application.setActivationPolicy(.regular)
+    let menu = NSMenu()
+    let appMenuItem = NSMenuItem()
+    let appMenu = NSMenu()
+    appMenu.addItem(withTitle: "Quit KeyChord Preview", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    appMenuItem.submenu = appMenu
+    menu.addItem(appMenuItem)
+    application.mainMenu = menu
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("KeyChord-preview-" + UUID().uuidString)
+    let store = ConfigurationStore(fileURL: directory.appendingPathComponent("config.json"))
+    let manager = HotKeyManager()
+    let model = SettingsViewModel(configuration: .init(version: 1, shortcuts: []), store: store) { updated in
+        let registrations = manager.register(updated.shortcuts)
+        manager.onRegistrationsChanged?(registrations)
+    }
+    let controller = SettingsWindowController(viewModel: model)
+    manager.onRegistrationsChanged = { registrations in
+        model.updateRegistrationIssues(Dictionary(uniqueKeysWithValues: registrations.compactMap {
+            guard let error = $0.error else { return nil }
+            return ($0.shortcut.id, "Shortcut unavailable (macOS error \(error)).")
+        }))
+    }
+    manager.onWindowResult = { shortcut, result in
+        model.reportWindowResult(shortcut, result: result)
+        if result.issue != nil {
+            model.showWindowIssue(shortcut, result: result)
+            controller.show()
+        }
+    }
+    controller.show()
+    application.run()
+    try? FileManager.default.removeItem(at: directory)
+    exit(0)
+}
+
 if let exitCode = runCommandLineMode(arguments: CommandLine.arguments) {
     exit(exitCode)
 }

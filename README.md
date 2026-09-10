@@ -4,7 +4,7 @@
 
 # KeyChord
 
-[![Version](https://img.shields.io/badge/version-1.2.0-blue.svg)](packaging/Info.plist)
+[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](packaging/Info.plist)
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-apple.svg)](Package.swift)
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](Package.swift)
 
@@ -12,7 +12,7 @@
 
 **KeyChord** is a high-performance, lightweight native macOS menu-bar app built around a simple design philosophy: **making app switching like playing chords on a keyboard**. Just as a musician plays different key chords to evoke different harmonies, KeyChord allows you to map unique key combinations ("chords") to instantly activate, toggle, or launch your target applications.
 
-Designed as a sleek, permission-free alternative to heavy application-switching macros (such as Keyboard Maestro setups), KeyChord utilizes native Carbon global hotkeys and AppKit window activation—delivering instant, low-latency app switching **without requiring Accessibility or Input Monitoring permissions**.
+KeyChord uses Carbon global hotkeys and AppKit for application shortcuts, which require no macOS permissions. Optional individual-window shortcuts use Accessibility to focus or minimize a selected window. No Input Monitoring or Screen Recording is required.
 
 <img width="1680" height="1264" alt="CleanShot 2026-07-24 at 23 11 19@2x" src="https://github.com/user-attachments/assets/36b047ef-e01c-43de-8211-b69e68526eb0" />
 
@@ -24,7 +24,7 @@ KeyChord was born from a desire for seamless, muscle-memory-driven workflow navi
 
 - **🎹 Chords as Shortcuts**: Map distinct key combinations (chords) to your essential apps. Hitting a chord instantly switches focus to that app.
 - **🎶 Musical Fluidity**: Move between your code editor, terminal, browser, and notes with the natural rhythm of playing piano chords.
-- **⚡ Zero Friction**: Low-latency, lightweight execution with zero intrusive accessibility hooks or performance overhead.
+- **⚡ Zero Friction**: Application switching stays lightweight; optional window control runs only when setting up or using a window shortcut.
 
 ---
 
@@ -32,7 +32,7 @@ KeyChord was born from a desire for seamless, muscle-memory-driven workflow navi
 
 - **⚡ Instant App Switching**: Activate or bring all windows of target applications to the front with configurable global hotkeys.
 - **🔄 Smart Window Toggling**: Pressing the same hotkey while a target application is active automatically hides it.
-- **🛡️ Permission-Free**: Operates natively via Carbon hotkeys and AppKit activation services—no Accessibility, Accessibility APIs, or Input Monitoring privileges needed.
+- **🛡️ Optional Window Control**: Application shortcuts need no permissions. Window shortcuts request Accessibility during setup.
 - **⚙️ Native SwiftUI Settings**: Comprehensive preferences panel to add/remove apps, record hotkeys, toggle launch-on-login, configure Dock & menu-bar icon visibility, and tune per-app activation rules.
 - **🚀 Optional App Launching**: Per-shortcut setting (`launchIfNeeded`) to optionally launch stopped target applications upon pressing their hotkey.
 - **⚠️ Conflict Detection & Migration**: Built-in detection for running Keyboard Maestro instances and system hotkey collisions, with clear UI indicators.
@@ -45,8 +45,8 @@ KeyChord was born from a desire for seamless, muscle-memory-driven workflow navi
 | Requirement | Specification |
 | :--- | :--- |
 | **Operating System** | macOS 14.0 (Sonoma) or later |
-| **Developer Tools** | Swift 6.2 / Xcode 15+ toolchain |
-| **Permissions** | None (No Accessibility or Input Monitoring required) |
+| **Developer Tools** | Swift 6.2+ with compatible Apple Command Line Tools or Xcode |
+| **Permissions** | None for app shortcuts; Accessibility for optional window shortcuts |
 
 ---
 
@@ -66,7 +66,7 @@ swift run KeyChord
 
 ### 2. Package as a Native macOS Application
 
-Use the provided packaging script to compile the release binary and assemble a signed `.app` bundle:
+Use the provided packaging script to compile a universal Apple Silicon + Intel release and assemble a signed `.app` bundle. It checks the version, runs the packaged self-tests, verifies the signature and disk image, and produces SHA-256 checksums:
 
 ```bash
 ./scripts/package-app.sh
@@ -75,6 +75,9 @@ Use the provided packaging script to compile the release binary and assemble a s
 The compiled application bundle will be created at:
 ```text
 .build/KeyChord.app
+.build/KeyChord-v1.3.0.dmg
+.build/KeyChord-v1.3.0.zip
+.build/KeyChord-v1.3.0-SHA256SUMS.txt
 ```
 
 > **Note on Code Signing**: The build script automatically signs the bundle using the first available local code-signing identity, falling back to ad-hoc signing (`-`) if none exists.
@@ -88,6 +91,41 @@ On initial execution, KeyChord creates a default configuration file at:
 ```text
 ~/Library/Application Support/KeyChord/config.json
 ```
+
+### Individual-window shortcuts (v1.3.0)
+
+1. Open the windows you want to use, then choose **Add Window** (⇧⌘N) in KeyChord.
+2. If asked, enable KeyChord in **System Settings → Privacy & Security → Accessibility** and return to setup.
+3. Choose the application and one of its windows. **Show Window** brings it forward so you can identify it; return to KeyChord to finish.
+4. Give the shortcut a memorable name, click **Record Shortcut**, and press your key combination. If another KeyChord assignment uses it, choose **Replace Shortcut…** and confirm **Replace and Save** to reassign it. The previous assignment is cleared and disabled. Cancel keeps it unchanged.
+5. Choose **Save Shortcut**. Repeat to assign other windows of the same application different chords.
+
+Press a window shortcut to focus it; press again to minimize only that window.
+Clear **Press again to minimize** for a focus-only shortcut. Application shortcuts
+retain their existing hide/launch behavior. If an entire app was hidden, restoring
+it may also reveal its other windows.
+
+The selected window stays linked even when its title changes. By default, after
+it closes or KeyChord restarts, use **Choose Window…** in its row to reconnect.
+Optional exact-title reconnection works only when exactly one window in the same
+app matches. It may match a different window that reuses that title, so it is off
+by default. Empty titles cannot be used for automatic reconnection.
+
+Window support depends on the application's Accessibility implementation. KeyChord
+reports unsupported operations and missing windows instead of hiding the whole
+app or opening a replacement window. Full-screen windows must leave full screen
+before minimizing; focus across Spaces follows macOS behavior. Window titles and
+app names are stored locally in the private configuration file, never in usage
+statistics. Statistics remain aggregated per application.
+
+For isolated manual QA, run `KeyChord --preview-settings`. It starts with an empty
+temporary configuration; only shortcuts created in that preview are registered.
+Build disposable test windows with `./scripts/build-window-fixture.sh` and open
+`.build/KeyChord Window Fixture.app`.
+
+Adding the first window shortcut upgrades the configuration to version 2. Older
+KeyChord releases reject version 2 instead of interpreting window shortcuts as
+whole-app shortcuts. Existing application-only version-1 files still load unchanged.
 
 ### Configuration Schema
 
@@ -130,7 +168,8 @@ On initial execution, KeyChord creates a default configuration file at:
   - `enabled`: Boolean toggle to enable or disable the shortcut.
   - `launchIfNeeded`: If `true`, launches target application when it is not currently running.
   - `hideWhenFrontmost`: If `true`, pressing hotkey when target app is active hides the app.
-  - `activateAllWindows`: If `true`, brings all app windows to front; if `false`, brings front window only.
+  - `activateAllWindows`: If `true`, brings all app windows to front; if `false`, brings front window only (application mode).
+  - `windowTarget`: Optional object with `bindingID` (UUID), `title`, `applicationName`, and `reconnectByTitle` (Boolean). Omit for application mode. Use the window picker to create it; a UUID alone cannot locate a live window. Window mode ignores `launchIfNeeded` and `activateAllWindows` and uses `hideWhenFrontmost` to control minimizing.
 
 > **Security & Validation**: Configuration files are strictly validated before registering hotkeys. Malformed, duplicate, or invalid definitions fail closed, leaving shortcuts safely unregistered without crashing.
 
@@ -154,7 +193,7 @@ KeyChord includes utility flags for automation, diagnostics, and testing:
 ```bash
 # Check version
 KeyChord --version
-# Output: KeyChord v1.2.0 (build 5)
+# Output: KeyChord v1.3.0 (build 6)
 
 # Test shortcut registration for system conflicts
 KeyChord --probe-hotkeys
@@ -215,7 +254,17 @@ swift run KeyChord --self-test
 
 ## 📄 Versioning
 
-Current Version: **`1.2.0`** (Build `5`)
+Current Version: **`1.3.0`** (Build `6`)
+
+Changes in **v1.3.0**:
+- Added individual-window shortcuts with an Add Window wizard, preview, naming, and optional Accessibility access. App shortcuts remain permission-free.
+- Added focus/minimize toggling for the selected window and explicit reconnection after a window closes or KeyChord restarts.
+- Added confirmation before replacing conflicting KeyChord assignments. Cancellation and failed saves preserve existing assignments.
+- Fixed Remove Shortcut crashing after a row was removed due to stale array-index bindings.
+- Updated the English, Chinese, and Japanese landing page with an interactive window demo and accurate permission and privacy details.
+- Package both Apple Silicon and Intel in one universal app, with packaged self-tests, version validation, and SHA-256 checksums.
+
+**Upgrade note:** Adding the first window shortcut saves configuration schema 2. Existing app-only schema-1 configurations still load. Older releases cannot read schema 2; preserve a copy of your app-only configuration before adding window shortcuts if you may need to downgrade. See [v1.3.0 release notes](docs/releases/v1.3.0.md) for compatibility details.
 
 Changes in **v1.2.0**:
 - Added usage statistics: KeyChord now counts the chords it handled itself, with a Statistics pane in settings (today, daily average, 30-day total, per-app leaderboard and a 14-day chart).

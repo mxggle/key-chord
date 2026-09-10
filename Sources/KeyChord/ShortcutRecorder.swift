@@ -1,6 +1,10 @@
 import AppKit
 import SwiftUI
 
+extension Notification.Name {
+    static let shortcutRecordingChanged = Notification.Name("KeyChord.shortcutRecordingChanged")
+}
+
 struct ShortcutRecorder: NSViewRepresentable {
     @Binding var key: String
     @Binding var modifiers: [ShortcutModifier]
@@ -39,7 +43,12 @@ final class ShortcutRecorderControl: NSButton {
     var onShortcutChange: ((String, [ShortcutModifier]) -> Void)?
 
     private var isRecording = false {
-        didSet { updatePresentation() }
+        didSet {
+            updatePresentation()
+            if isRecording != oldValue {
+                NotificationCenter.default.post(name: .shortcutRecordingChanged, object: isRecording)
+            }
+        }
     }
 
     override var acceptsFirstResponder: Bool { true }
@@ -76,7 +85,16 @@ final class ShortcutRecorderControl: NSButton {
         return super.resignFirstResponder()
     }
 
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { isRecording = false }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
     override func keyDown(with event: NSEvent) {
+        if !isRecording && (event.keyCode == 49 || event.keyCode == 36) {
+            isRecording = true
+            return
+        }
         guard isRecording else {
             super.keyDown(with: event)
             return

@@ -3,8 +3,8 @@ import Foundation
 
 enum AppInfo {
     static let name = "KeyChord"
-    static let version = "1.2.0"
-    static let buildNumber = "5"
+    static let version = "1.3.0"
+    static let buildNumber = "6"
 }
 
 enum ShortcutModifier: String, Codable, CaseIterable, Sendable {
@@ -32,6 +32,13 @@ enum ShortcutModifier: String, Codable, CaseIterable, Sendable {
     }
 }
 
+struct WindowTarget: Codable, Equatable, Sendable {
+    var bindingID: UUID
+    var title: String
+    var applicationName: String
+    var reconnectByTitle: Bool = false
+}
+
 struct ShortcutDefinition: Codable, Equatable, Identifiable, Sendable {
     var id: String
     var name: String
@@ -42,6 +49,7 @@ struct ShortcutDefinition: Codable, Equatable, Identifiable, Sendable {
     var launchIfNeeded: Bool
     var hideWhenFrontmost: Bool
     var activateAllWindows: Bool
+    var windowTarget: WindowTarget?
 
     init(
         id: String,
@@ -52,7 +60,8 @@ struct ShortcutDefinition: Codable, Equatable, Identifiable, Sendable {
         enabled: Bool,
         launchIfNeeded: Bool,
         hideWhenFrontmost: Bool = true,
-        activateAllWindows: Bool = true
+        activateAllWindows: Bool = true,
+        windowTarget: WindowTarget? = nil
     ) {
         self.id = id
         self.name = name
@@ -63,6 +72,7 @@ struct ShortcutDefinition: Codable, Equatable, Identifiable, Sendable {
         self.launchIfNeeded = launchIfNeeded
         self.hideWhenFrontmost = hideWhenFrontmost
         self.activateAllWindows = activateAllWindows
+        self.windowTarget = windowTarget
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -75,10 +85,12 @@ struct ShortcutDefinition: Codable, Equatable, Identifiable, Sendable {
         case launchIfNeeded
         case hideWhenFrontmost
         case activateAllWindows
+        case windowTarget
     }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        windowTarget = try container.decodeIfPresent(WindowTarget.self, forKey: .windowTarget)
         id = try container.decode(String.self, forKey: .id)
         name = try container.decode(String.self, forKey: .name)
         bundleIdentifier = try container.decode(String.self, forKey: .bundleIdentifier)
@@ -245,6 +257,7 @@ enum ConfigurationError: LocalizedError, Equatable {
     case tooManyShortcuts(Int)
     case invalidIdentifier(String)
     case duplicateIdentifier(String)
+    case invalidWindowTarget(String)
     case invalidName(String)
     case invalidBundleIdentifier(String)
     case missingHotKey(String)
@@ -262,6 +275,8 @@ enum ConfigurationError: LocalizedError, Equatable {
             "Invalid shortcut identifier: \(id)."
         case .duplicateIdentifier(let id):
             "Duplicate shortcut identifier: \(id)."
+        case .invalidWindowTarget(let name):
+            "Invalid window target for \(name). Choose the window again."
         case .invalidName(let name):
             "Invalid shortcut name: \(name)."
         case .invalidBundleIdentifier(let identifier):
@@ -287,7 +302,7 @@ enum ConfigurationValidator {
     )
 
     static func validate(_ configuration: SwitcherConfiguration) throws {
-        guard configuration.version == 1 else {
+        guard configuration.version == 1 || configuration.version == 2 else {
             throw ConfigurationError.unsupportedVersion(configuration.version)
         }
         guard configuration.shortcuts.count <= 100 else {
@@ -313,6 +328,15 @@ enum ConfigurationValidator {
             }
             guard matches(shortcut.bundleIdentifier, expression: safeBundleIdentifier) else {
                 throw ConfigurationError.invalidBundleIdentifier(shortcut.bundleIdentifier)
+            }
+            if let target = shortcut.windowTarget {
+                // Older KeyChord releases must reject a window configuration,
+                // rather than ignore the target and accidentally hide the whole app.
+                guard configuration.version >= 2, target.title.count <= 1024,
+                      !target.applicationName.isEmpty, target.applicationName.count <= 256,
+                      !target.reconnectByTitle || !target.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                    throw ConfigurationError.invalidWindowTarget(shortcut.name)
+                }
             }
             if shortcut.key.isEmpty || shortcut.modifiers.isEmpty {
                 guard !shortcut.enabled else {

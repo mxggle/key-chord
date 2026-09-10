@@ -11,9 +11,10 @@ swift run KeyChord --self-test  # run the test suite
 ./scripts/package-app.sh        # build .app + .zip + .dmg into .build/
 ```
 
-**`swift test` does nothing.** `Tests/` is empty and `Package.swift` declares no test
-target — `SelfTest.swift`, run via `--self-test`, is the actual test suite. Add cases
-there rather than reaching for XCTest, unless you also wire up a test target.
+**`swift test` does not run the self-tests.** `Package.swift` declares no test
+target — `SelfTest.swift`, run via `--self-test`, is the actual test suite. `Tests/`
+contains the disposable window integration fixture and runner. Add unit cases to
+the self-tests rather than XCTest unless you also wire up a test target.
 
 Other CLI flags: `--version`, `--show-settings`, `--probe-hotkeys`,
 `--validate-config <PATH>`, `--print-default-config`.
@@ -38,23 +39,33 @@ unregistered instead of crashing.
 ## Usage statistics
 
 `usage.json` (0600, same directory) counts **only chords KeyChord itself handled** — it
-never observes what you do in other apps, which is what keeps the zero-permission claim
-true. Counters are keyed by bundle identifier, kept for `UsageLog.retainedDays` (30) and
+never records window titles or content. Window shortcuts use Accessibility only
+for explicit setup and switching, independently of the statistics feature. Counters are keyed by bundle identifier, kept for `UsageLog.retainedDays` (30) and
 pruned on every write. Deliberately a separate file from `config.json`: the config is
 hand-editable and validated fails-closed, and runtime counters must never be able to make
 it unreadable. Every failure here is silent by design — statistics must not interfere with
 activating an app. Off switch: `settings.recordUsageStatistics`.
 
-## The one constraint that matters
+## Permission boundaries
 
-KeyChord requires **no macOS permissions** — not Accessibility, Input Monitoring, Screen
-Recording, or Apple Events. That falls out of using Carbon global hot keys plus AppKit
-activation, and it is the product's main differentiator against Keyboard Maestro, Raycast
-and friends. It is now a public claim on the landing page.
+Application shortcuts remain permission-free through Carbon hotkeys and AppKit.
+The user authorized optional per-window shortcuts using Accessibility. Request that
+access only during explicit window setup, never at launch or for app shortcuts.
+Do not add Input Monitoring, Screen Recording, Apple Events, event taps, or desktop
+polling. Keep AX calls on the window service's serial queue with bounded IPC timeouts.
 
-**Do not introduce `CGEventTap`, `AXUIElement`, `NSAppleScript`, or anything else that
-triggers a TCC prompt.** If a feature seems to need one, raise it rather than quietly
-adding the dependency — it would invalidate the positioning of the whole product.
+`WindowSwitcher.swift` owns live AX window bindings; `WindowSetupView.swift` owns
+an unsaved wizard draft. Missing `windowTarget` means legacy application mode. Window configs use schema 2
+so older builds reject them instead of silently invoking whole-app switching.
+Do not infer a different window when a binding disappears. Exact-title reconnect
+is explicitly opt-in and must reject zero or multiple matches. Check action results
+before recording statistics. Window titles stay in private config, out of logs.
+
+Use `--preview-settings` for isolated UI QA and `scripts/build-window-fixture.sh`
+for disposable windows. `WindowSelfTest.swift` is included in `--self-test`.
+The landing page is prepared for v1.3.0, including window support and optional
+Accessibility access in all three languages. Publish matching release assets
+before deploying a page that links to that version.
 
 ## Landing page (`docs/`)
 
@@ -76,9 +87,15 @@ The version is hardcoded in several places. When shipping a new version, update 
   the fake terminal animation
 
 Also verify these page claims still hold, since each is tied to something in the repo:
-`3.4 MB` download (actual DMG size), `100` max shortcuts
+download size (actual DMG size), `100` max shortcuts
 (`ConfigurationValidator`), `15` default apps (`ConfigurationStore.defaultConfiguration`),
-`~3,900 lines of Swift`, `Swift 6.2`, `macOS 14+`.
+native Swift, `macOS 14+`.
+
+`scripts/package-app.sh` builds arm64 and x86_64 separately with Command Line Tools,
+combines them with `lipo`, checks executable/plist version agreement, runs the
+packaged self-tests, verifies signing and DMG integrity, and writes versioned
+SHA-256 checksums. Intel execution on Apple Silicon additionally needs Rosetta;
+do not treat architecture presence alone as a runtime test.
 
 The `#insight` section mirrors the Statistics pane, so its numbers are tied to
 `UsageStatistics.swift`: the `14`-day chart (`UsageSummary.make(barDays:)`), the `30`-day

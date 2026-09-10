@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KeyChord — Switch apps like playing chords</title>
-<meta name="description" content="A 3.4 MB native macOS menu-bar app that maps key chords to your apps. Instant switching, press-again-to-hide, and no Accessibility or Input Monitoring permissions.">
+<title>KeyChord — A chord for your apps and windows</title>
+<meta name="description" content="Native macOS app switching with dedicated shortcuts. Individual-window shortcuts with guided setup and optional Accessibility access. App shortcuts need no extra permissions.">
 <meta name="theme-color" content="#0B0C0F">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/icon-180.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="KeyChord — Switch apps like playing chords">
-<meta property="og:description" content="Hold ⌥. Press a key. Your app is already in front. Native macOS, 3.4 MB, no permissions required.">
+<meta property="og:title" content="KeyChord — A chord for your apps and windows">
+<meta property="og:description" content="Your apps, a chord away. Individual-window shortcuts are here, with guided setup and optional Accessibility access.">
 <!-- Absolute URLs: scrapers do not resolve relative paths. Update the host if you add a custom domain. -->
 <meta property="og:url" content="https://mxggle.github.io/key-chord/">
 <meta property="og:image" content="https://mxggle.github.io/key-chord/assets/icon.png">
@@ -206,6 +206,54 @@ h1 .grad{background:linear-gradient(96deg,#F3BB6A,#E8A33D 46%,#C98A2C);-webkit-b
 .trustbar{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:26px;font:500 12px/1 var(--mono);color:var(--dim-2)}
 .trustbar span{display:inline-flex;align-items:center;gap:7px}
 .trustbar span::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 10px rgba(74,222,128,.8)}
+.release-note{margin-top:16px;font-size:12.5px;line-height:1.6;color:var(--dim);max-width:54ch}
+.release-link{display:inline-flex;gap:10px;align-items:center;margin-top:22px;color:var(--cyan);font-size:13px;text-decoration:none}
+.release-link:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* ─────────────────────────  WINDOW SHORTCUTS  ─────────────────────── */
+#windows{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:linear-gradient(155deg,rgba(110,231,249,.035),transparent 55%)}
+.window-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:56px;align-items:center}
+.preview-badge{display:inline-flex;padding:7px 10px;border-radius:6px;background:var(--cyan-soft);color:var(--cyan);font:600 11px/1.3 var(--mono);letter-spacing:.06em}
+.window-copy .h2{margin-top:20px}
+.window-copy .lede{font-size:17px}
+.window-steps{list-style:none;counter-reset:window-step;padding:0;margin:28px 0 0;display:grid;gap:20px}
+.window-steps li{counter-increment:window-step;display:grid;grid-template-columns:28px 1fr;gap:12px}
+.window-steps li::before{content:counter(window-step);width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:8px;font:600 12px/1 var(--mono);color:var(--cyan)}
+.window-steps b{font-size:14px;font-weight:600}
+.window-steps p{margin-top:4px;font-size:13px;color:var(--dim);line-height:1.65}
+.window-demo{min-width:0;border:1px solid var(--line-2);border-radius:18px;overflow:hidden;background:var(--bg-2);box-shadow:0 30px 80px -45px #000}
+.window-demo-head{display:flex;justify-content:space-between;gap:16px;padding:15px 18px;font:500 11px/1.5 var(--mono);color:var(--dim);border-bottom:1px solid var(--line)}
+.window-demo-head b{color:var(--cyan);font-weight:600}
+.window-desktop{height:330px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 70% 15%,#20333D,transparent 70%),linear-gradient(150deg,#191E2B,#11141C)}
+.target-window{position:absolute;left:6%;top:36px;width:68%;height:220px;border:1px solid var(--line-2);border-radius:10px;background:#191E27;box-shadow:0 22px 40px -18px #000;transition:transform .35s var(--ease),opacity .3s,border-color .3s;transform-origin:50% 100%}
+.target-window.reading{left:28%;top:84px}
+.target-window.focused{z-index:2;border-color:var(--amber)}
+.target-window.reading.focused{border-color:var(--cyan)}
+.target-window.minimized{transform:translateY(250px) scale(.2);opacity:0;pointer-events:none}
+.target-bar{display:flex;align-items:center;gap:9px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:10px;color:var(--dim)}
+.target-bar .dots{flex-shrink:0}
+.target-bar kbd{margin-left:auto;color:var(--amber);font:600 11px/1 var(--mono)}
+.reading .target-bar kbd{color:var(--cyan)}
+.target-body{padding:23px}
+.target-body h3{font-size:21px;margin-bottom:20px}
+.target-body .note-line{height:5px;border-radius:3px;background:#343D4C;margin:12px 0;width:84%}
+.target-body .note-line:nth-child(3){width:62%}
+.target-body .note-line:nth-child(4){width:72%}
+.window-controls{display:none;grid-template-columns:1fr 1fr;gap:10px;padding:16px 18px 0}
+.js .window-controls{display:grid}
+.window-key{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;padding:12px 8px;color:var(--text);font:500 12px/1.4 var(--sans);cursor:pointer}
+.window-key kbd{font:600 15px/1 var(--mono);color:var(--amber);white-space:nowrap}
+.window-key:last-child kbd{color:var(--cyan)}
+.window-key:hover{background:var(--panel-2);border-color:var(--dim-2)}
+.window-key[aria-pressed="true"]{border-color:var(--amber)}
+.window-key:last-child[aria-pressed="true"]{border-color:var(--cyan)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+.window-demo-note{min-height:68px;padding:14px 20px 18px;color:var(--dim);font-size:12px;line-height:1.6;text-align:center}
+.window-notes{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:36px}
+.window-note{padding:24px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.02)}
+.window-note h3{font-size:17px;line-height:1.3}
+.window-note p{margin-top:10px;color:var(--dim);font-size:13px;line-height:1.7}
+.window-note .note-label{display:block;margin-bottom:12px;color:var(--cyan);font:600 10px/1.4 var(--mono);letter-spacing:.08em}
 
 /* stage */
 .stage{position:relative}
@@ -389,7 +437,6 @@ h1 .grad{background:linear-gradient(96deg,#F3BB6A,#E8A33D 46%,#C98A2C);-webkit-b
   background:linear-gradient(180deg,#2B2E36,#22252C);border:1px solid rgba(255,255,255,.14);
   box-shadow:0 40px 80px -30px #000;transition:opacity .9s,transform .9s var(--ease),filter .9s;
 }
-.dialog.gone{opacity:0;transform:scale(.94);filter:blur(12px)}
 .dialog .dico{width:52px;height:52px;margin:0 auto 14px;border-radius:12px;background:linear-gradient(180deg,#4B5563,#374151);display:grid;place-items:center}
 .dialog .dico svg{width:26px;height:26px;color:#D1D5DB}
 .dialog h4{margin:0;font-size:14.5px;font-weight:640;line-height:1.45}
@@ -397,22 +444,9 @@ h1 .grad{background:linear-gradient(96deg,#F3BB6A,#E8A33D 46%,#C98A2C);-webkit-b
 .dialog .drow{display:flex;gap:9px;margin-top:18px}
 .dialog .dbtn{flex:1;padding:8px;border-radius:7px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.1)}
 .dialog .dbtn.pri{background:#3B82F6;color:#fff}
-.stamp{
-  position:absolute;z-index:5;padding:10px 22px;border:3px solid var(--green);border-radius:9px;
-  font:800 20px/1 var(--mono);letter-spacing:.1em;color:var(--green);
-  transform:rotate(-13deg) scale(1.6);opacity:0;transition:transform .35s var(--ease),opacity .3s;
-  text-shadow:0 2px 12px rgba(0,0,0,.7);background:rgba(11,12,15,.35);backdrop-filter:blur(2px);
-}
-.stamp.hit{opacity:1;transform:rotate(-13deg) scale(1)}
-.after-note{
-  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-  text-align:center;opacity:0;transform:scale(.94);pointer-events:none;
-  transition:opacity .7s var(--ease),transform .7s var(--ease);
-}
-.after-note.show{opacity:1;transform:none}
-.after-note img{width:74px;height:74px;border-radius:18px;box-shadow:0 22px 50px -18px rgba(232,163,61,.6)}
-.after-note b{font-size:clamp(20px,2.4vw,26px);font-weight:640;letter-spacing:-.02em}
-.after-note span{font:500 12.5px/1.7 var(--mono);color:var(--dim-2);max-width:40ch}
+.permission-note{grid-column:1/-1;padding:20px 24px;border-left:2px solid var(--cyan);background:var(--cyan-soft);border-radius:0 10px 10px 0}
+.permission-note b{display:block;font-size:15px}
+.permission-note span{display:block;margin-top:6px;color:var(--dim);font-size:13px;line-height:1.65}
 .permlist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:2px}
 .permlist li{
   display:flex;align-items:center;gap:13px;padding:15px 16px;border-radius:11px;
@@ -424,6 +458,11 @@ h1 .grad{background:linear-gradient(96deg,#F3BB6A,#E8A33D 46%,#C98A2C);-webkit-b
 .permlist .pname{font-weight:560;font-size:15px}
 .permlist.go .pname{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25);color:var(--dim)}
 .permlist .pstat{margin-left:auto;font:600 11.5px/1 var(--mono);color:var(--green);letter-spacing:.04em}
+.permlist.go li.optional,.permlist li.optional{border-color:rgba(110,231,249,.2);background:rgba(110,231,249,.05)}
+.permlist.go li.optional .pname{text-decoration:none;color:var(--text)}
+.permlist li.optional .pico{color:var(--cyan);background:var(--cyan-soft)}
+.permlist li.optional .pstat{color:var(--cyan)}
+.permlist .pstat{text-align:right;line-height:1.4}
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:44px}
 .tcard{padding:20px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);display:flex;gap:13px;align-items:flex-start}
 .tcard svg{width:19px;height:19px;color:var(--amber);flex:none;margin-top:2px}
@@ -731,7 +770,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 
 /* ─────────────────────────  RESPONSIVE  ───────────────────────────── */
 @media (max-width:1000px){
-  .hero-grid,.perm-grid,.split,.migrate{grid-template-columns:1fr}
+  .hero-grid,.perm-grid,.split,.migrate,.window-grid{grid-template-columns:1fr}
   .fgrid,.steps,.strip,.rail,.insight-grid{grid-template-columns:1fr}
   .tiles{grid-template-columns:repeat(2,1fr)}
   .rail::before,.packet{display:none}
@@ -763,6 +802,21 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
   .sound-btn{padding:0 10px}
 }
 @media (max-width:520px){
+  .window-grid{gap:30px}
+  .window-notes{grid-template-columns:1fr;gap:14px}
+  .window-desktop{height:290px}
+  .target-window{width:74%;height:196px}
+  .target-window.reading{left:20%;top:72px}
+  .target-body{padding:18px}
+  .target-body h3{font-size:18px}
+  .target-bar{gap:7px;padding:10px 8px}
+  .target-bar .dots{gap:3px}
+  .target-bar .dots i{width:6px;height:6px}
+  .window-controls{padding:14px 12px 0;gap:8px}
+  .window-key{flex-direction:column;gap:8px}
+  .permlist li{padding:13px 10px;gap:9px}
+  .permlist .pname{font-size:13px}
+  .permlist .pstat{font-size:10px;max-width:105px}
   /* tight nav: globe-only language button, no sound toggle, CTA only once stuck */
   .sound-btn{display:none}
   .lang-btn{padding:0 8px}
@@ -780,7 +834,9 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
     transition-duration:.001ms!important;scroll-behavior:auto!important}
   .rv{opacity:1;transform:none}
-  .stamp{opacity:1;transform:rotate(-13deg)}
+}
+@media (max-width:380px){
+  nav.stuck .nav-cta{display:none}
 }
 </style>
 </head>
@@ -791,6 +847,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
   <div class="nav-in">
     <a class="brand" href="#hero"><img src="assets/icon-180.png" alt="KeyChord logo">KeyChord</a>
     <div class="nav-links" id="navLinks">
+      <a href="#windows" data-i18n="nav.links.windows">Windows</a>
       <a href="#pipeline" data-i18n="nav.links.pipeline">How it works</a>
       <a href="#permissions" data-i18n="nav.links.permissions">Permissions</a>
       <a href="#features" data-i18n="nav.links.features">Features</a>
@@ -814,7 +871,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <button class="sound-btn" id="soundBtn" aria-pressed="false">
         <span id="soundIcon">♪</span><span id="soundLabel">SOUND OFF</span>
       </button>
-      <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/mxggle/key-chord/releases/download/v1.2.0/KeyChord-v1.2.0.dmg" data-i18n="nav.download">Download</a>
+      <a class="btn btn-primary btn-sm nav-cta" href="https://github.com/mxggle/key-chord/releases/download/v1.3.0/KeyChord-v1.3.0.dmg" data-i18n="nav.download">Get v1.3.0</a>
       <button class="nav-toggle" id="navToggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><i></i></button>
     </div>
   </div>
@@ -824,21 +881,23 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 <header id="hero">
   <div class="wrap hero-grid">
     <div>
-      <span class="eyebrow" data-i18n="hero.eyebrow">Native macOS · Zero permissions</span>
-      <h1 data-i18n-html="hero.title">Switch apps like<br><span class="grad">playing chords.</span></h1>
-      <p class="hero-sub" data-i18n-html="hero.sub">Hold <b>⌥</b>. Press a key. Your app is already in front — no hold-and-hunt, no Mission Control, no aiming at the Dock.</p>
+      <span class="eyebrow" data-i18n="hero.eyebrow">Native macOS · Made for muscle memory</span>
+      <h1 data-i18n-html="hero.title">Your apps.<br>Your windows.<br><span class="grad">Your chords.</span></h1>
+      <p class="hero-sub" data-i18n-html="hero.sub">Hold <b>⌥</b>. Press a key. Bring your app forward. Give an individual window its own chord, too.</p>
       <div class="hero-btns">
-        <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.2.0/KeyChord-v1.2.0.dmg">
+        <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.3.0/KeyChord-v1.3.0.dmg">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
-          <span data-i18n="hero.downloadBtn">Download for macOS</span>
+          <span data-i18n="hero.downloadBtn">Download v1.3.0</span>
         </a>
         <a class="btn btn-ghost" href="https://github.com/mxggle/key-chord">
           <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38l-.01-1.49C3.79 14.16 3.32 13 3.32 13c-.36-.92-.89-1.17-.89-1.17-.72-.5.06-.49.06-.49.8.06 1.22.82 1.22.82.71 1.21 1.87.86 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48l-.01 2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
           <span data-i18n="hero.viewSourceBtn">View source</span>
         </a>
       </div>
+      <p class="release-note" data-i18n="hero.releaseNote">v1.3.0 brings individual-window shortcuts, guided setup, and confirmed shortcut replacement.</p>
+      <a class="release-link" href="#windows"><span data-i18n="hero.previewLink">Explore window shortcuts</span><span aria-hidden="true">↘</span></a>
       <div class="trustbar">
-        <span data-i18n="hero.trustbar.size">3.4 MB download</span><span data-i18n="hero.trustbar.os">macOS 14+</span><span data-i18n="hero.trustbar.arch">Apple Silicon &amp; Intel</span><span data-i18n="hero.trustbar.license">Free forever</span>
+        <span data-i18n="hero.trustbar.size">v1.3.0 · 4.5 MB</span><span data-i18n="hero.trustbar.os">macOS 14+</span><span data-i18n="hero.trustbar.arch">Apple Silicon &amp; Intel</span><span data-i18n="hero.trustbar.license">Free forever</span>
       </div>
     </div>
 
@@ -869,6 +928,46 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
     </div>
   </div>
 </header>
+
+<!-- ═══════════════════════════  WINDOWS  ═══════════════════════════ -->
+<section id="windows">
+  <div class="wrap">
+    <div class="window-grid rv">
+      <div class="window-copy">
+        <span class="preview-badge" data-i18n="windows.badge">NEW IN v1.3.0</span>
+        <h2 class="h2" data-i18n="windows.title">One app. Two windows. A chord for each.</h2>
+        <p class="lede" data-i18n="windows.lede">Go straight to the window you chose. Press again to minimize just that window. Its neighbors stay open.</p>
+        <ol class="window-steps">
+          <li><div><b data-i18n="windows.steps.0.title">Start with Add Window</b><p data-i18n="windows.steps.0.desc">Open the wizard with ⇧⌘N. Allow Accessibility for window control; app shortcuts work without it.</p></div></li>
+          <li><div><b data-i18n="windows.steps.1.title">Choose the window you mean</b><p data-i18n="windows.steps.1.desc">Pick an app and an open window by its real title. Use Show Window to check your choice, then return to setup.</p></div></li>
+          <li><div><b data-i18n="windows.steps.2.title">Name it. Record it. Save it.</b><p data-i18n="windows.steps.2.desc">Give the shortcut a name and a key combination. Keep press-again-to-minimize on, or turn it off for focus only.</p></div></li>
+        </ol>
+      </div>
+      <div class="window-demo">
+        <div class="window-demo-head"><b data-i18n="windows.demo.app">Notes · 2 windows</b><span data-i18n="windows.demo.label">Illustrative demo</span></div>
+        <div class="window-desktop">
+          <div class="target-window focused" id="windowProject">
+            <div class="target-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="windows.demo.appName">Notes</span><kbd>⌃⌥1</kbd></div>
+            <div class="target-body"><h3 data-i18n="windows.demo.project">Project notes</h3><div class="note-line"></div><div class="note-line"></div><div class="note-line"></div></div>
+          </div>
+          <div class="target-window reading" id="windowReading">
+            <div class="target-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span data-i18n="windows.demo.appName">Notes</span><kbd>⌃⌥2</kbd></div>
+            <div class="target-body"><h3 data-i18n="windows.demo.reading">Reading list</h3><div class="note-line"></div><div class="note-line"></div><div class="note-line"></div></div>
+          </div>
+        </div>
+        <div class="window-controls">
+          <button class="window-key" id="projectKey" type="button" aria-pressed="true"><kbd>⌃⌥1</kbd><span data-i18n="windows.demo.project">Project notes</span></button>
+          <button class="window-key" id="readingKey" type="button" aria-pressed="false"><kbd>⌃⌥2</kbd><span data-i18n="windows.demo.reading">Reading list</span></button>
+        </div>
+        <p class="window-demo-note" id="windowDemoStatus" role="status" aria-live="polite" data-i18n="windows.demo.hint">Each chord focuses its window; pressing again minimizes only that window.</p>
+      </div>
+    </div>
+    <div class="window-notes rv">
+      <div class="window-note"><span class="note-label" data-i18n="windows.reconnect.label">WINDOW CONNECTIONS</span><h3 data-i18n="windows.reconnect.title">Your window, even when its title changes.</h3><p data-i18n="windows.reconnect.desc">The connection lasts while the window is open and KeyChord is running. After either closes, use Choose Window to reconnect. Optional exact-title reconnection is off by default and only works with one matching window.</p></div>
+      <div class="window-note"><span class="note-label" data-i18n="windows.replace.label">CONFIRMED SHORTCUT REPLACEMENT</span><h3 data-i18n="windows.replace.title">Move a chord with a clear confirmation.</h3><p data-i18n="windows.replace.desc">Replace Shortcut names the previous owners and the new target. Confirm to clear the old assignments and enable the new one. Canceling or a failed save preserves existing assignments. macOS and other apps keep control of their own shortcuts.</p></div>
+    </div>
+  </div>
+</section>
 
 <!-- ═══════════════════════════  PROBLEM  ═══════════════════════════ -->
 <section id="problem">
@@ -907,9 +1006,9 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 <section id="pipeline">
   <div class="wrap">
     <div class="sec-head center rv">
-      <span class="eyebrow" data-i18n="pipeline.eyebrow">How it works</span>
-      <h2 class="h2" style="margin-top:16px" data-i18n="pipeline.title">Three steps. Nothing to grant.</h2>
-      <p class="lede" data-i18n="pipeline.lede">KeyChord rides two native macOS APIs that have existed for decades — and skips every modern permission prompt.</p>
+      <span class="eyebrow" data-i18n="pipeline.eyebrow">Application shortcuts</span>
+      <h2 class="h2" style="margin-top:16px" data-i18n="pipeline.title">One chord to switch. Again to hide.</h2>
+      <p class="lede" data-i18n="pipeline.lede">App shortcuts work without extra permissions. Choose your app, record a chord, and save. Window shortcuts add an optional guided setup.</p>
     </div>
 
     <div class="rail" id="rail">
@@ -923,20 +1022,20 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <div class="stage-card" style="--s:1">
         <div class="stage-num" data-i18n="pipeline.stages.stage2.num">STAGE 02</div>
         <h3 data-i18n="pipeline.stages.stage2.title">Resolve</h3>
-        <p data-i18n="pipeline.stages.stage2.desc">The chord maps to a bundle identifier, matched against running apps in memory.</p>
+        <p data-i18n="pipeline.stages.stage2.desc">Your chord finds the application you assigned to it.</p>
         <div class="stage-vis"><span class="bid">com.microsoft.VSCode<span class="ok" data-i18n="pipeline.stages.stage2.runningStatus">✓ running</span></span></div>
       </div>
       <div class="stage-card" style="--s:2">
         <div class="stage-num" data-i18n="pipeline.stages.stage3.num">STAGE 03</div>
         <h3 data-i18n="pipeline.stages.stage3.title">Activate</h3>
-        <p data-i18n="pipeline.stages.stage3.desc">AppKit brings every window of that app forward. Press again and it hides.</p>
+        <p data-i18n="pipeline.stages.stage3.desc">Bring the app forward, with all its windows or just its front window. Press again to hide the app.</p>
         <div class="stage-vis"><div class="mini-stack"><i></i><i></i><i></i></div></div>
       </div>
     </div>
 
     <div class="punch rv">
-      <h3 data-i18n="pipeline.punchline.title">Notice what's missing.</h3>
-      <p data-i18n-html="pipeline.punchline.missing"><s>Event tap</s> &nbsp;·&nbsp; <s>Accessibility tree</s> &nbsp;·&nbsp; <s>Screen recording</s> &nbsp;·&nbsp; <s>Apple Events</s></p>
+      <h3 data-i18n="pipeline.punchline.title">Window shortcuts have their own behavior.</h3>
+      <p data-i18n-html="pipeline.punchline.missing">Focus the selected window. Press again to minimize it. Turn that option off for focus only.</p>
     </div>
   </div>
 </section>
@@ -945,9 +1044,9 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 <section id="permissions">
   <div class="wrap">
     <div class="sec-head rv">
-      <span class="eyebrow" data-i18n="permissions.eyebrow">The trust wedge</span>
-      <h2 class="h2" style="margin-top:16px" data-i18n="permissions.title">Every other switcher asks for this.</h2>
-      <p class="lede" data-i18n="permissions.lede">Accessibility access lets an app read every window, every field, and every keystroke on your Mac. KeyChord never asks — because the way it's built, it can't use it.</p>
+      <span class="eyebrow" data-i18n="permissions.eyebrow">Permissions, explained</span>
+      <h2 class="h2" style="margin-top:16px" data-i18n="permissions.title">Extra access. Only for windows.</h2>
+      <p class="lede" data-i18n="permissions.lede">Application shortcuts need no extra permissions. The window shortcuts use Accessibility to list, focus, and minimize the window you choose, during setup and switching.</p>
     </div>
 
     <div class="perm-grid">
@@ -956,31 +1055,29 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
           <div class="dico">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4.5" r="2.2"/><path d="M4 8.5h16M12 8.5v7m0 0-3.5 5.5M12 15.5l3.5 5.5"/></svg>
           </div>
-          <h4 data-i18n="permissions.dialog.title">“Some App” would like to control this computer using accessibility features.</h4>
-          <p data-i18n="permissions.dialog.desc">Grant access to this application in Privacy &amp; Security settings, located in System Settings.</p>
-          <div class="drow"><span class="dbtn" data-i18n="permissions.dialog.denyBtn">Deny</span><span class="dbtn pri" data-i18n="permissions.dialog.openSettingsBtn">Open System Settings</span></div>
-        </div>
-        <div class="stamp" id="permStamp" data-i18n="permissions.stamp">NOT REQUIRED</div>
-        <div class="after-note" id="afterNote">
-          <img src="assets/icon-180.png" alt="">
-          <b data-i18n="permissions.afterNote.title">KeyChord asks for none of it.</b>
-          <span data-i18n="permissions.afterNote.desc">Install it, play a chord, done. There is no prompt, because there is nothing to grant.</span>
+          <h4 data-i18n="permissions.dialog.title">Allow window control</h4>
+          <p data-i18n="permissions.dialog.desc">The Add Window wizard explains why KeyChord needs Accessibility. Enable it in Privacy &amp; Security → Accessibility, then return to setup.</p>
+          <div class="drow"><span class="dbtn" data-i18n="permissions.dialog.denyBtn">Cancel</span><span class="dbtn pri" data-i18n="permissions.dialog.openSettingsBtn">Allow Accessibility…</span></div>
         </div>
       </div>
 
       <ul class="permlist" id="permList">
-        <li style="--i:0"><span class="pico">✕</span><span class="pname" data-i18n="permissions.list.accessibility">Accessibility</span><span class="pstat" data-i18n="permissions.list.notRequired">NOT REQUIRED</span></li>
+        <li class="optional" style="--i:0"><span class="pico">+</span><span class="pname" data-i18n="permissions.list.accessibility">Accessibility</span><span class="pstat" data-i18n="permissions.list.windowOnly">WINDOW SHORTCUTS ONLY</span></li>
         <li style="--i:1"><span class="pico">✕</span><span class="pname" data-i18n="permissions.list.inputMonitoring">Input Monitoring</span><span class="pstat" data-i18n="permissions.list.notRequired">NOT REQUIRED</span></li>
         <li style="--i:2"><span class="pico">✕</span><span class="pname" data-i18n="permissions.list.screenRecording">Screen Recording</span><span class="pstat" data-i18n="permissions.list.notRequired">NOT REQUIRED</span></li>
         <li style="--i:3"><span class="pico">✕</span><span class="pname" data-i18n="permissions.list.fullDiskAccess">Full Disk Access</span><span class="pstat" data-i18n="permissions.list.notRequired">NOT REQUIRED</span></li>
         <li style="--i:4"><span class="pico">✕</span><span class="pname" data-i18n="permissions.list.automation">Automation / Apple Events</span><span class="pstat" data-i18n="permissions.list.notRequired">NOT REQUIRED</span></li>
       </ul>
+      <div class="permission-note">
+        <b data-i18n="permissions.afterNote.title">App shortcuts work without extra access.</b>
+        <span data-i18n="permissions.afterNote.desc">The window feature asks during Add Window setup. Declining or revoking access leaves your application shortcuts working.</span>
+      </div>
     </div>
 
     <div class="trio rv">
       <div class="tcard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        <div><b data-i18n="permissions.trio.card1.title">Your config never leaves</b><span data-i18n="permissions.trio.card1.desc">~/Library/…/config.json · chmod 0600</span></div>
+        <div><b data-i18n="permissions.trio.card1.title">Your config never leaves</b><span data-i18n="permissions.trio.card1.desc">Private local config, including selected window titles</span></div>
       </div>
       <div class="tcard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V7z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -988,7 +1085,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       </div>
       <div class="tcard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18-6-6 6-6M15 6l6 6-6 6"/></svg>
-        <div><b data-i18n="permissions.trio.card3.title">Read it yourself</b><span data-i18n="permissions.trio.card3.desc">~3,900 lines of Swift, on GitHub</span></div>
+        <div><b data-i18n="permissions.trio.card3.title">Read it yourself</b><span data-i18n="permissions.trio.card3.desc">Native Swift source available on GitHub</span></div>
       </div>
     </div>
   </div>
@@ -1027,7 +1124,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
   <div class="wrap">
     <div class="sec-head center rv">
       <span class="eyebrow" data-i18n="features.eyebrow">What it does</span>
-      <h2 class="h2" style="margin-top:16px" data-i18n="features.title">Six behaviors. Hover to watch.</h2>
+      <h2 class="h2" style="margin-top:16px" data-i18n="features.title">Small details. Everyday control.</h2>
     </div>
 
     <div class="fgrid">
@@ -1041,11 +1138,11 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       </div>
       <div class="fcard">
         <div class="fdemo"><div class="d-multi"><i></i><i></i><i></i></div></div>
-        <h3 data-i18n="features.cards.multi.title">All windows, or just one</h3><p data-i18n="features.cards.multi.desc">Per-app. Bring the whole set forward.</p>
+        <h3 data-i18n="features.cards.multi.title">Choose how apps come forward</h3><p data-i18n="features.cards.multi.desc">Show all app windows, or its front window. For a specific window, see the demo above.</p>
       </div>
       <div class="fcard">
-        <div class="fdemo"><div class="d-conf"><span class="d-chip" data-i18n="features.cards.conflict.mockChip">⌥E already assigned</span><span class="d-btn" data-i18n="features.cards.conflict.mockBtn">Move to Obsidian</span></div></div>
-        <h3 data-i18n="features.cards.conflict.title">Conflict detection</h3><p data-i18n="features.cards.conflict.desc">Already taken? One click moves it.</p>
+        <div class="fdemo"><div class="d-conf"><span class="d-chip" data-i18n="features.cards.conflict.mockChip">⌥E already assigned</span><span class="d-btn" data-i18n="features.cards.conflict.mockBtn">Replace Shortcut…</span></div></div>
+        <h3 data-i18n="features.cards.conflict.title">Confirm before replacing</h3><p data-i18n="features.cards.conflict.desc">Review the old owners and new target, then confirm and save the replacement.</p>
       </div>
       <div class="fcard">
         <div class="fdemo"><div class="d-mb"><i></i><i class="t"></i><i></i></div><div class="d-dockbar"><i></i><i></i><i class="t"></i><i></i></div></div>
@@ -1068,7 +1165,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
     <div class="sec-head rv">
       <span class="eyebrow" data-i18n="insight.eyebrow">Usage statistics</span>
       <h2 class="h2" style="margin-top:16px" data-i18n="insight.title">It keeps score — of itself, and nothing else.</h2>
-      <p class="lede" data-i18n-html="insight.lede">KeyChord counts the chords <em>it</em> handled. Not your keystrokes, not your windows, not your time in other apps. That one restriction is what keeps the zero-permission promise honest — and it's still enough to show which keys earn their place.</p>
+      <p class="lede" data-i18n-html="insight.lede">KeyChord counts the shortcuts <em>it</em> successfully handled. Counts stay local and are grouped by app, including window shortcuts. Statistics never include window titles or content.</p>
     </div>
 
     <div class="insight-grid">
@@ -1126,7 +1223,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <div class="ipoints rv">
         <div class="ipoint">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-          <div><b data-i18n="insight.points.point1.title">Only the chords you played</b><p data-i18n="insight.points.point1.desc">A counter moves when a chord actually brought an app forward, hid it, or launched it. There is no observer, no event tap, nothing watching the apps themselves.</p></div>
+          <div><b data-i18n="insight.points.point1.title">Only the chords you played</b><p data-i18n="insight.points.point1.desc">A counter moves after a successful app switch, hide, or launch, or a window focus or minimize. Statistics need no extra permissions and do not monitor desktop activity.</p></div>
         </div>
         <div class="ipoint">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1161,7 +1258,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
     <div class="sec-head rv">
       <span class="eyebrow" data-i18n="compare.eyebrow">Compare</span>
       <h2 class="h2" style="margin-top:16px" data-i18n="compare.title">You could do this in Keyboard Maestro.</h2>
-      <p class="lede" data-i18n="compare.lede">You'd also run a full macro engine and hand over accessibility access — to press one key.</p>
+      <p class="lede" data-i18n="compare.lede">KeyChord focuses on dedicated shortcuts. Keyboard Maestro and Raycast offer broader workflows; choose the scope you need.</p>
     </div>
 
     <div class="tablewrap rv" id="tablewrap">
@@ -1170,7 +1267,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
         <tbody>
           <tr style="--r:0">
             <th data-i18n="compare.table.rows.accessibility.label">Accessibility permission</th>
-            <td class="col-key"><svg class="mark good" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg><span data-i18n="compare.table.rows.accessibility.keychord">Not required</span></td>
+            <td class="col-key"><svg class="mark good" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg><span data-i18n="compare.table.rows.accessibility.keychord">Only for window shortcuts</span></td>
             <td data-i18n="compare.table.rows.accessibility.keyboardMaestro">Required</td><td data-i18n="compare.table.rows.accessibility.raycast">Required for window control</td><td data-i18n="compare.table.rows.accessibility.cmdTab">Built in</td>
           </tr>
           <tr style="--r:1">
@@ -1192,7 +1289,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
           </tr>
           <tr style="--r:4">
             <th data-i18n="compare.table.rows.downloadSize.label">Download size</th>
-            <td class="col-key" data-i18n="compare.table.rows.downloadSize.keychord">3.4 MB</td><td data-i18n="compare.table.rows.downloadSize.keyboardMaestro">Large install</td><td data-i18n="compare.table.rows.downloadSize.raycast">Large install</td><td data-i18n="compare.table.rows.downloadSize.cmdTab">—</td>
+            <td class="col-key" data-i18n="compare.table.rows.downloadSize.keychord">4.5 MB (v1.3.0)</td><td data-i18n="compare.table.rows.downloadSize.keyboardMaestro">Large install</td><td data-i18n="compare.table.rows.downloadSize.raycast">Large install</td><td data-i18n="compare.table.rows.downloadSize.cmdTab">—</td>
           </tr>
           <tr style="--r:5">
             <th data-i18n="compare.table.rows.price.label">Price</th>
@@ -1213,7 +1310,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
     <div class="migrate rv">
       <div>
         <h3 data-i18n="compare.migrate.title">Coming from Keyboard Maestro?</h3>
-        <p data-i18n="compare.migrate.desc">Both can hold the same hot key, which makes activation race. KeyChord detects the Maestro engine running and puts a warning right in its menu until you've switched your macro group off.</p>
+        <p data-i18n="compare.migrate.desc">KeyChord warns when the Keyboard Maestro engine is running. Disable any conflicting macro or change its chord there. Replacement confirmation only reassigns shortcuts inside KeyChord; it cannot reclaim macOS or other apps’ registrations.</p>
       </div>
       <div class="menu-mock">
         <div class="mi warn" data-i18n="compare.migrate.warnMock">⚠︎ Disable Keyboard Maestro's App switcher group</div>
@@ -1234,7 +1331,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
     <div class="sec-head rv">
       <span class="eyebrow" data-i18n="power.eyebrow">For power users</span>
       <h2 class="h2" style="margin-top:16px" data-i18n="power.title">Configurable all the way down.</h2>
-      <p class="lede" data-i18n="power.lede">One JSON file, six CLI flags, and a self-test built into the binary.</p>
+      <p class="lede" data-i18n="power.lede">A local JSON configuration, useful CLI tools, and self-tests built into the binary.</p>
     </div>
 
     <div class="split rv">
@@ -1278,7 +1375,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 
     <div class="steps rv" id="steps">
       <div class="step">
-        <div class="n">1</div><h3 data-i18n="setup.steps.step1.title">Drag to Applications</h3><p data-i18n="setup.steps.step1.desc">3.4 MB disk image. No installer, no daemon.</p>
+        <div class="n">1</div><h3 data-i18n="setup.steps.step1.title">Drag to Applications</h3><p data-i18n="setup.steps.step1.desc">4.5 MB disk image. No installer, no daemon.</p>
         <div class="step-vis"><div class="dmg"><span class="ico"></span><span class="folder"></span></div></div>
       </div>
       <div class="step">
@@ -1308,10 +1405,10 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <p class="lede" data-i18n="stats.lede">One job, done natively, with nothing running in the background that you didn't ask for.</p>
     </div>
     <div class="stats rv">
-      <div class="stat"><b>3.4 MB</b><span data-i18n="stats.badges.download">DOWNLOAD</span></div>
-      <div class="stat"><b>0</b><span data-i18n="stats.badges.permissions">PERMISSIONS</span></div>
+      <div class="stat"><b>4.5 MB</b><span data-i18n="stats.badges.download">v1.3.0 DOWNLOAD</span></div>
+      <div class="stat"><b>0</b><span data-i18n="stats.badges.permissions">PERMISSIONS FOR APP SHORTCUTS</span></div>
       <div class="stat"><b>100</b><span data-i18n="stats.badges.maxShortcuts">MAX SHORTCUTS</span></div>
-      <div class="stat"><b>Swift 6.2</b><span data-i18n="stats.badges.runtime">NATIVE, NO ELECTRON</span></div>
+      <div class="stat"><b>Swift</b><span data-i18n="stats.badges.runtime">NATIVE, NO ELECTRON</span></div>
     </div>
   </div>
 </section>
@@ -1324,13 +1421,25 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       <h2 class="h2" style="margin-top:16px" data-i18n="faq.title">The honest answers.</h2>
     </div>
     <div class="rv" id="faqContainer">
-      <details open>
-        <summary data-i18n="faq.items.0.summary">Does it really not need Accessibility permission?</summary>
-        <p data-i18n-html="faq.items.0.answer">Yes. KeyChord registers hot keys through Carbon's <code>RegisterEventHotKey</code>, where macOS delivers one event for the exact combination you registered, and brings apps forward through AppKit's activation API. Neither route can observe other keystrokes or read other apps' windows, so there is nothing for macOS to gate behind a permission prompt.</p>
+      <details>
+        <summary data-i18n="windows.faq.release.summary">What's new in v1.3.0?</summary>
+        <p data-i18n="windows.faq.release.answer">v1.3.0 adds individual-window shortcuts, the Add Window wizard, and confirmation before replacing shortcuts. It also fixes the Remove Shortcut crash and ships as one universal app for Apple Silicon and Intel.</p>
       </details>
       <details>
-        <summary data-i18n="faq.items.1.summary">What if my chord is already used by macOS?</summary>
-        <p data-i18n-html="faq.items.1.answer">Registration simply fails for that one chord rather than fighting the system. Run <code>KeyChord --probe-hotkeys</code> to see exactly which of your chords registered and which are taken. Inside the app, assigning a chord that another app already owns opens a dialog that moves it in one click.</p>
+        <summary data-i18n="windows.faq.reconnect.summary">Will it find the same window after a restart?</summary>
+        <p data-i18n="windows.faq.reconnect.answer">Use Choose Window after KeyChord restarts or the selected window closes. Title changes are fine while the live connection remains. Optional exact-title reconnection requires a unique match in the same app; a different window can reuse that title, so it is off by default.</p>
+      </details>
+      <details>
+        <summary data-i18n="windows.faq.limits.summary">Does it work with every window?</summary>
+        <p data-i18n="windows.faq.limits.answer">Window support depends on each app’s Accessibility implementation. Missing or unsupported windows show a recovery message. Exit full screen before minimizing. Spaces and Stage Manager combinations have not been fully verified. Restoring a hidden app can reveal its other windows, too.</p>
+      </details>
+      <details open>
+        <summary data-i18n="faq.items.0.summary">When does KeyChord need Accessibility access?</summary>
+        <p data-i18n-html="faq.items.0.answer">Application shortcuts use native macOS hotkeys and app activation, with no extra permissions. The window feature requires <b>Accessibility</b> to list, focus, and minimize individual windows. Access is requested only when you set up a window shortcut. Input Monitoring and Screen Recording are not required.</p>
+      </details>
+      <details>
+        <summary data-i18n="faq.items.1.summary">What if a shortcut is already taken?</summary>
+        <p data-i18n-html="faq.items.1.answer">For a conflict within KeyChord, KeyChord offers <b>Replace Shortcut</b> with a confirmation naming the previous owners and new target. Confirming clears the previous assignments and enables the new one; cancellation and failed saves preserve existing assignments. macOS and other apps’ registered shortcuts cannot be forcibly overridden. Change those in the owning app or System Settings, or choose another chord. <code>KeyChord --probe-hotkeys</code> reports registration results.</p>
       </details>
       <details>
         <summary data-i18n="faq.items.2.summary">Is it notarized? What happens on first launch?</summary>
@@ -1338,7 +1447,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       </details>
       <details>
         <summary data-i18n="faq.items.3.summary">Apple Silicon and Intel?</summary>
-        <p data-i18n="faq.items.3.answer">Both, on macOS 14 Sonoma or later. It's a native Swift 6.2 binary — no Electron, no runtime to install.</p>
+        <p data-i18n="faq.items.3.answer">Both, on macOS 14 Sonoma or later. It's a native Swift binary — no Electron, no runtime to install.</p>
       </details>
       <details>
         <summary data-i18n="faq.items.4.summary">Can I hide it completely?</summary>
@@ -1346,7 +1455,7 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
       </details>
       <details>
         <summary data-i18n="faq.items.5.summary">The statistics page — what exactly is being recorded?</summary>
-        <p data-i18n-html="faq.items.5.answer">Only chords KeyChord itself handled: a counter for the app you switched to, on the day you pressed it. It cannot record anything else, because it never sees anything else. The tally lives in <code>usage.json</code> next to your config at <code>chmod 0600</code>, days older than 30 are dropped every time the file is written, and there is no network code in the app to upload it anywhere. Turn off “Count my switches” in Settings and recording stops; <b>Reset Statistics</b> deletes what's there.</p>
+        <p data-i18n-html="faq.items.5.answer">Successful shortcut actions are counted per app and day in local <code>usage.json</code>. Window shortcuts also count toward their app; statistics never contain window titles or content. Selected window titles are stored separately in your private configuration for window setup and reconnection. Counts older than 30 days are pruned on write. Turn off “Count my switches” to stop recording, or use <b>Reset Statistics</b> to clear the counts. Nothing is uploaded.</p>
       </details>
       <details>
         <summary data-i18n="faq.items.6.summary">What does it cost?</summary>
@@ -1364,11 +1473,11 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
     </div>
     <h2 class="h2" data-i18n="cta.title">Play your first chord.</h2>
     <p class="lede center" style="margin:16px auto 30px" data-i18n="cta.lede">Download it, map three apps, and see if your hands go back.</p>
-    <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.2.0/KeyChord-v1.2.0.dmg">
+    <a class="btn btn-primary" href="https://github.com/mxggle/key-chord/releases/download/v1.3.0/KeyChord-v1.3.0.dmg">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></svg>
-      <span data-i18n="cta.downloadBtn">Download KeyChord</span>
+      <span data-i18n="cta.downloadBtn">Download v1.3.0</span>
     </a>
-    <p class="cta-note" data-i18n-html="cta.note">v1.2.0 · 3.4 MB · macOS 14+ · <b>Free</b> · no permissions required</p>
+    <p class="cta-note" data-i18n-html="cta.note">v1.3.0 · 4.5 MB · macOS 14+ · <b>Free</b><br>App shortcuts need no permissions. Window shortcuts use optional Accessibility access.</p>
     <div>
       <a class="sponsor" href="https://github.com/sponsors/mxggle">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8-4.6-8-10a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 11c0 5.4-8 10-8 10z"/></svg>
@@ -1411,14 +1520,68 @@ footer{border-top:1px solid var(--line);padding:44px 0 56px;color:var(--dim-2);f
 /* ══════════════════════  I18N DICTIONARY  ══════════════════════ */
 var I18N = {
   en: {
+    windows: {
+      "badge": "NEW IN v1.3.0",
+      "title": "One app. Two windows. A chord for each.",
+      "lede": "Go straight to the window you chose. Press again to minimize just that window. Its neighbors stay open.",
+      "steps": [
+        {
+          "title": "Start with Add Window",
+          "desc": "Open the wizard with ⇧⌘N. Allow Accessibility for window control; app shortcuts work without it."
+        },
+        {
+          "title": "Choose the window you mean",
+          "desc": "Pick an app and an open window by its real title. Use Show Window to check your choice, then return to setup."
+        },
+        {
+          "title": "Name it. Record it. Save it.",
+          "desc": "Give the shortcut a name and a key combination. Keep press-again-to-minimize on, or turn it off for focus only."
+        }
+      ],
+      "demo": {
+        "app": "Notes · 2 windows",
+        "appName": "Notes",
+        "label": "Illustrative demo",
+        "project": "Project notes",
+        "reading": "Reading list",
+        "hint": "Each chord focuses its window; pressing again minimizes only that window.",
+        "focus": "{name} is in front. Press its chord again to minimize it.",
+        "minimize": "{name} is minimized. Other windows stay open. Press again to restore it."
+      },
+      "reconnect": {
+        "label": "WINDOW CONNECTIONS",
+        "title": "Your window, even when its title changes.",
+        "desc": "The connection lasts while the window is open and KeyChord is running. After either closes, use Choose Window to reconnect. Optional exact-title reconnection is off by default and only works with one matching window."
+      },
+      "replace": {
+        "label": "CONFIRMED SHORTCUT REPLACEMENT",
+        "title": "Move a chord with a clear confirmation.",
+        "desc": "Replace Shortcut names the previous owners and the new target. Confirm to clear the old assignments and enable the new one. Canceling or a failed save preserves existing assignments. macOS and other apps keep control of their own shortcuts."
+      },
+      "faq": {
+        "release": {
+          "summary": "What's new in v1.3.0?",
+          "answer": "v1.3.0 adds individual-window shortcuts, the Add Window wizard, and confirmation before replacing shortcuts. It also fixes the Remove Shortcut crash and ships as one universal app for Apple Silicon and Intel."
+        },
+        "reconnect": {
+          "summary": "Will it find the same window after a restart?",
+          "answer": "Use Choose Window after KeyChord restarts or the selected window closes. Title changes are fine while the live connection remains. Optional exact-title reconnection requires a unique match in the same app; a different window can reuse that title, so it is off by default."
+        },
+        "limits": {
+          "summary": "Does it work with every window?",
+          "answer": "Window support depends on each app’s Accessibility implementation. Missing or unsupported windows show a recovery message. Exit full screen before minimizing. Spaces and Stage Manager combinations have not been fully verified. Restoring a hidden app can reveal its other windows, too."
+        }
+      }
+    },
     meta: {
-      title: "KeyChord — Switch apps like playing chords",
-      desc: "A 3.4 MB native macOS menu-bar app that maps key chords to your apps. Instant switching, press-again-to-hide, and no Accessibility or Input Monitoring permissions.",
-      ogTitle: "KeyChord — Switch apps like playing chords",
-      ogDesc: "Hold ⌥. Press a key. Your app is already in front. Native macOS, 3.4 MB, no permissions required."
+      title: "KeyChord — A chord for your apps and windows",
+      desc: "Native macOS app switching with dedicated shortcuts. Individual-window shortcuts with guided setup and optional Accessibility access. App shortcuts need no extra permissions.",
+      ogTitle: "KeyChord — A chord for your apps and windows",
+      ogDesc: "Your apps, a chord away. Individual-window shortcuts are here, with guided setup and optional Accessibility access."
     },
     nav: {
       links: {
+        windows: "Windows",
         pipeline: "How it works",
         permissions: "Permissions",
         features: "Features",
@@ -1427,16 +1590,18 @@ var I18N = {
         faq: "FAQ"
       },
       sound: { on: "SOUND ON", off: "SOUND OFF" },
-      download: "Download"
+      download: "Get v1.3.0"
     },
     hero: {
-      eyebrow: "Native macOS · Zero permissions",
-      title: "Switch apps like<br><span class=\"grad\">playing chords.</span>",
-      sub: "Hold <b>⌥</b>. Press a key. Your app is already in front — no hold-and-hunt, no Mission Control, no aiming at the Dock.",
-      downloadBtn: "Download for macOS",
+      releaseNote: "v1.3.0 brings individual-window shortcuts, guided setup, and confirmed shortcut replacement.",
+      previewLink: "Explore window shortcuts",
+      eyebrow: "Native macOS · Made for muscle memory",
+      title: "Your apps.<br>Your windows.<br><span class=\"grad\">Your chords.</span>",
+      sub: "Hold <b>⌥</b>. Press a key. Bring your app forward. Give an individual window its own chord, too.",
+      downloadBtn: "Download v1.3.0",
       viewSourceBtn: "View source",
       trustbar: {
-        size: "3.4 MB download",
+        size: "v1.3.0 · 4.5 MB",
         os: "macOS 14+",
         arch: "Apple Silicon & Intel",
         license: "Free forever"
@@ -1465,9 +1630,9 @@ var I18N = {
       snapline: "Or: <em>one chord.</em>"
     },
     pipeline: {
-      eyebrow: "How it works",
-      title: "Three steps. Nothing to grant.",
-      lede: "KeyChord rides two native macOS APIs that have existed for decades — and skips every modern permission prompt.",
+      eyebrow: "Application shortcuts",
+      title: "One chord to switch. Again to hide.",
+      lede: "App shortcuts work without extra permissions. Choose your app, record a chord, and save. Window shortcuts add an optional guided setup.",
       stages: {
         stage1: {
           num: "STAGE 01",
@@ -1477,36 +1642,37 @@ var I18N = {
         stage2: {
           num: "STAGE 02",
           title: "Resolve",
-          desc: "The chord maps to a bundle identifier, matched against running apps in memory.",
+          desc: "Your chord finds the application you assigned to it.",
           runningStatus: "✓ running"
         },
         stage3: {
           num: "STAGE 03",
           title: "Activate",
-          desc: "AppKit brings every window of that app forward. Press again and it hides."
+          desc: "Bring the app forward, with all its windows or just its front window. Press again to hide the app."
         }
       },
       punchline: {
-        title: "Notice what's missing.",
-        missing: "<s>Event tap</s> &nbsp;·&nbsp; <s>Accessibility tree</s> &nbsp;·&nbsp; <s>Screen recording</s> &nbsp;·&nbsp; <s>Apple Events</s>"
+        title: "Window shortcuts have their own behavior.",
+        missing: "Focus the selected window. Press again to minimize it. Turn that option off for focus only."
       }
     },
     permissions: {
-      eyebrow: "The trust wedge",
-      title: "Every other switcher asks for this.",
-      lede: "Accessibility access lets an app read every window, every field, and every keystroke on your Mac. KeyChord never asks — because the way it's built, it can't use it.",
+      eyebrow: "Permissions, explained",
+      title: "Extra access. Only for windows.",
+      lede: "Application shortcuts need no extra permissions. The window shortcuts use Accessibility to list, focus, and minimize the window you choose, during setup and switching.",
       dialog: {
-        title: "“Some App” would like to control this computer using accessibility features.",
-        desc: "Grant access to this application in Privacy & Security settings, located in System Settings.",
-        denyBtn: "Deny",
-        openSettingsBtn: "Open System Settings"
+        title: "Allow window control",
+        desc: "The Add Window wizard explains why KeyChord needs Accessibility. Enable it in Privacy & Security → Accessibility, then return to setup.",
+        denyBtn: "Cancel",
+        openSettingsBtn: "Allow Accessibility…"
       },
-      stamp: "NOT REQUIRED",
+      stamp: "WINDOW SHORTCUTS ONLY",
       afterNote: {
-        title: "KeyChord asks for none of it.",
-        desc: "Install it, play a chord, done. There is no prompt, because there is nothing to grant."
+        title: "App shortcuts work without extra access.",
+        desc: "The window feature asks during Add Window setup. Declining or revoking access leaves your application shortcuts working."
       },
       list: {
+        windowOnly: "WINDOW SHORTCUTS ONLY",
         accessibility: "Accessibility",
         inputMonitoring: "Input Monitoring",
         screenRecording: "Screen Recording",
@@ -1515,9 +1681,9 @@ var I18N = {
         notRequired: "NOT REQUIRED"
       },
       trio: {
-        card1: { title: "Your config never leaves", desc: "~/Library/…/config.json · chmod 0600" },
+        card1: { title: "Your config never leaves", desc: "Private local config, including selected window titles" },
         card2: { title: "Invalid config fails closed", desc: "Bad input → nothing registers, no crash" },
-        card3: { title: "Read it yourself", desc: "~3,900 lines of Swift, on GitHub" }
+        card3: { title: "Read it yourself", desc: "Native Swift source available on GitHub" }
       }
     },
     chordsheet: {
@@ -1542,16 +1708,16 @@ var I18N = {
     },
     features: {
       eyebrow: "What it does",
-      title: "Six behaviors. Hover to watch.",
+      title: "Small details. Everyday control.",
       cards: {
         toggle: { title: "Press again to hide", desc: "Same chord toggles the app away." },
         launch: { title: "Launch if not running", desc: "App closed? The chord opens it." },
-        multi: { title: "All windows, or just one", desc: "Per-app. Bring the whole set forward." },
+        multi: { title: "Choose how apps come forward", desc: "Show all app windows, or its front window. For a specific window, see the demo above." },
         conflict: {
-          title: "Conflict detection",
-          desc: "Already taken? One click moves it.",
+          title: "Confirm before replacing",
+          desc: "Review the old owners and new target, then confirm and save the replacement.",
           mockChip: "⌥E already assigned",
-          mockBtn: "Move to Obsidian"
+          mockBtn: "Replace Shortcut…"
         },
         menubar: { title: "Menu bar, or invisible", desc: "Hide the Dock icon. Hide everything." },
         login: { title: "Launch at login", desc: "Always armed, from boot." }
@@ -1560,7 +1726,7 @@ var I18N = {
     insight: {
       eyebrow: "Usage statistics",
       title: "It keeps score — of itself, and nothing else.",
-      lede: "KeyChord counts the chords <em>it</em> handled. Not your keystrokes, not your windows, not your time in other apps. That one restriction is what keeps the zero-permission promise honest — and it's still enough to show which keys earn their place.",
+      lede: "KeyChord counts the shortcuts <em>it</em> successfully handled. Counts stay local and are grouped by app, including window shortcuts. Statistics never include window titles or content.",
       windowTitle: "KeyChord — Statistics",
       tiles: {
         today: { label: "Today", unit: "switches" },
@@ -1575,7 +1741,7 @@ var I18N = {
       points: {
         point1: {
           title: "Only the chords you played",
-          desc: "A counter moves when a chord actually brought an app forward, hid it, or launched it. There is no observer, no event tap, nothing watching the apps themselves."
+          desc: "A counter moves after a successful app switch, hide, or launch, or a window focus or minimize. Statistics need no extra permissions and do not monitor desktop activity."
         },
         point2: {
           title: "Local, capped, and disposable",
@@ -1599,7 +1765,7 @@ var I18N = {
     compare: {
       eyebrow: "Compare",
       title: "You could do this in Keyboard Maestro.",
-      lede: "You'd also run a full macro engine and hand over accessibility access — to press one key.",
+      lede: "KeyChord focuses on dedicated shortcuts. Keyboard Maestro and Raycast offer broader workflows; choose the scope you need.",
       table: {
         headers: {
           keychord: "KeyChord",
@@ -1610,7 +1776,7 @@ var I18N = {
         rows: {
           accessibility: {
             label: "Accessibility permission",
-            keychord: "Not required",
+            keychord: "Only for window shortcuts",
             keyboardMaestro: "Required",
             raycast: "Required for window control",
             cmdTab: "Built in"
@@ -1638,7 +1804,7 @@ var I18N = {
           },
           downloadSize: {
             label: "Download size",
-            keychord: "3.4 MB",
+            keychord: "4.5 MB (v1.3.0)",
             keyboardMaestro: "Large install",
             raycast: "Large install",
             cmdTab: "—"
@@ -1662,14 +1828,14 @@ var I18N = {
       tableNote: "Comparison reflects each product's documented behaviour at the time of writing — check their sites for current details. KeyChord does one job; the others do many.",
       migrate: {
         title: "Coming from Keyboard Maestro?",
-        desc: "Both can hold the same hot key, which makes activation race. KeyChord detects the Maestro engine running and puts a warning right in its menu until you've switched your macro group off.",
+        desc: "KeyChord warns when the Keyboard Maestro engine is running. Disable any conflicting macro or change its chord there. Replacement confirmation only reassigns shortcuts inside KeyChord; it cannot reclaim macOS or other apps’ registrations.",
         warnMock: "⚠︎ Disable Keyboard Maestro's App switcher group"
       }
     },
     power: {
       eyebrow: "For power users",
       title: "Configurable all the way down.",
-      lede: "One JSON file, six CLI flags, and a self-test built into the binary.",
+      lede: "A local JSON configuration, useful CLI tools, and self-tests built into the binary.",
       jsonTips: {
         bundleId: "The app's bundle ID — how macOS names an app, independent of where it lives on disk.",
         modifiers: "Any mix of command, control, option and shift. At least one is required.",
@@ -1682,7 +1848,7 @@ var I18N = {
       eyebrow: "Setup",
       title: "Sixty seconds to muscle memory.",
       steps: {
-        step1: { title: "Drag to Applications", desc: "3.4 MB disk image. No installer, no daemon." },
+        step1: { title: "Drag to Applications", desc: "4.5 MB disk image. No installer, no daemon." },
         step2: { title: "Pick your apps", desc: "Add a row, press the chord you want. It records it." },
         step3: { title: "Play", desc: "Your hands learn it in an afternoon and never forget." }
       }
@@ -1692,8 +1858,8 @@ var I18N = {
       title: "Small on purpose.",
       lede: "One job, done natively, with nothing running in the background that you didn't ask for.",
       badges: {
-        download: "DOWNLOAD",
-        permissions: "PERMISSIONS",
+        download: "v1.3.0 DOWNLOAD",
+        permissions: "PERMISSIONS FOR APP SHORTCUTS",
         maxShortcuts: "MAX SHORTCUTS",
         runtime: "NATIVE, NO ELECTRON"
       }
@@ -1703,12 +1869,12 @@ var I18N = {
       title: "The honest answers.",
       items: [
         {
-          summary: "Does it really not need Accessibility permission?",
-          answer: "Yes. KeyChord registers hot keys through Carbon's <code>RegisterEventHotKey</code>, where macOS delivers one event for the exact combination you registered, and brings apps forward through AppKit's activation API. Neither route can observe other keystrokes or read other apps' windows, so there is nothing for macOS to gate behind a permission prompt."
+          summary: "When does KeyChord need Accessibility access?",
+          answer: "Application shortcuts use native macOS hotkeys and app activation, with no extra permissions. The window feature requires <b>Accessibility</b> to list, focus, and minimize individual windows. Access is requested only when you set up a window shortcut. Input Monitoring and Screen Recording are not required."
         },
         {
-          summary: "What if my chord is already used by macOS?",
-          answer: "Registration simply fails for that one chord rather than fighting the system. Run <code>KeyChord --probe-hotkeys</code> to see exactly which of your chords registered and which are taken. Inside the app, assigning a chord that another app already owns opens a dialog that moves it in one click."
+          summary: "What if a shortcut is already taken?",
+          answer: "For a conflict within KeyChord, KeyChord offers <b>Replace Shortcut</b> with a confirmation naming the previous owners and new target. Confirming clears the previous assignments and enables the new one; cancellation and failed saves preserve existing assignments. macOS and other apps’ registered shortcuts cannot be forcibly overridden. Change those in the owning app or System Settings, or choose another chord. <code>KeyChord --probe-hotkeys</code> reports registration results."
         },
         {
           summary: "Is it notarized? What happens on first launch?",
@@ -1716,7 +1882,7 @@ var I18N = {
         },
         {
           summary: "Apple Silicon and Intel?",
-          answer: "Both, on macOS 14 Sonoma or later. It's a native Swift 6.2 binary — no Electron, no runtime to install."
+          answer: "Both, on macOS 14 Sonoma or later. It's a native Swift binary — no Electron, no runtime to install."
         },
         {
           summary: "Can I hide it completely?",
@@ -1724,7 +1890,7 @@ var I18N = {
         },
         {
           summary: "The statistics page — what exactly is being recorded?",
-          answer: "Only chords KeyChord itself handled: a counter for the app you switched to, on the day you pressed it. It cannot record anything else, because it never sees anything else. The tally lives in <code>usage.json</code> next to your config at <code>chmod 0600</code>, days older than 30 are dropped every time the file is written, and there is no network code in the app to upload it anywhere. Turn off “Count my switches” in Settings and recording stops; <b>Reset Statistics</b> deletes what's there."
+          answer: "Successful shortcut actions are counted per app and day in local <code>usage.json</code>. Window shortcuts also count toward their app; statistics never contain window titles or content. Selected window titles are stored separately in your private configuration for window setup and reconnection. Counts older than 30 days are pruned on write. Turn off “Count my switches” to stop recording, or use <b>Reset Statistics</b> to clear the counts. Nothing is uploaded."
         },
         {
           summary: "What does it cost?",
@@ -1735,8 +1901,8 @@ var I18N = {
     cta: {
       title: "Play your first chord.",
       lede: "Download it, map three apps, and see if your hands go back.",
-      downloadBtn: "Download KeyChord",
-      note: "v1.2.0 · 3.4 MB · macOS 14+ · <b>Free</b> · no permissions required",
+      downloadBtn: "Download v1.3.0",
+      note: "v1.3.0 · 4.5 MB · macOS 14+ · <b>Free</b><br>App shortcuts need no permissions. Window shortcuts use optional Accessibility access.",
       sponsor: "Free forever — sponsor it if it earns a place in your hands"
     },
     footer: {
@@ -1752,14 +1918,68 @@ var I18N = {
   },
 
   zh: {
+    windows: {
+      "badge": "v1.3.0 新功能",
+      "title": "同一个应用，两个窗口，各有专属快捷键。",
+      "lede": "直接聚焦你选中的窗口。再按一次，仅最小化该窗口，其他窗口保持打开。",
+      "steps": [
+        {
+          "title": "从“添加窗口”开始",
+          "desc": "按 ⇧⌘N 打开向导。允许辅助功能以控制窗口；应用快捷键不需要此权限。"
+        },
+        {
+          "title": "选中你要的那个窗口",
+          "desc": "选择应用，再根据真实标题选择已打开的窗口。用 Show Window 确认目标后，返回继续设置。"
+        },
+        {
+          "title": "命名、录制、保存",
+          "desc": "为快捷键取名并录制组合键。保留“再次按下时最小化”，或关闭它，让快捷键只负责聚焦。"
+        }
+      ],
+      "demo": {
+        "app": "备忘录 · 2 个窗口",
+        "appName": "备忘录",
+        "label": "交互示意",
+        "project": "项目笔记",
+        "reading": "阅读清单",
+        "hint": "每个快捷键聚焦对应窗口；再次按下仅最小化该窗口。",
+        "focus": "{name}已前置。再次按下对应快捷键可最小化。",
+        "minimize": "{name}已最小化，其他窗口保持打开。再按一次即可恢复。"
+      },
+      "reconnect": {
+        "label": "窗口连接",
+        "title": "标题改变，仍是你选中的窗口。",
+        "desc": "窗口保持打开且 KeyChord 正在运行时，连接持续有效。任一关闭后，用 Choose Window 重新选择。按完整标题自动重连默认关闭，且仅在恰好有一个匹配窗口时生效。"
+      },
+      "replace": {
+        "label": "确认后替换快捷键",
+        "title": "确认归属，再移动快捷键。",
+        "desc": "Replace Shortcut 显示原有归属与新目标。确认会清除原有分配，并启用新目标。取消或保存失败会保留已有分配。macOS 和其他应用仍拥有各自注册的快捷键。"
+      },
+      "faq": {
+        "release": {
+          "summary": "v1.3.0 有哪些更新？",
+          "answer": "v1.3.0 新增独立窗口快捷键、Add Window 向导和快捷键替换确认，修复 Remove Shortcut 崩溃问题，并提供同时支持 Apple 芯片与 Intel 的通用应用。"
+        },
+        "reconnect": {
+          "summary": "重启后，还能找到同一个窗口吗？",
+          "answer": "KeyChord 重启或所选窗口关闭后，请用 Choose Window 重新选择。实时连接有效期间，标题变化不影响使用。可选的完整标题重连需要同一应用中仅有一个匹配窗口；其他窗口可能复用该标题，因此默认关闭。"
+        },
+        "limits": {
+          "summary": "支持所有窗口吗？",
+          "answer": "支持情况取决于各应用的辅助功能实现。目标丢失或操作不受支持时会显示恢复提示。最小化前需要退出全屏；空间与台前调度的组合场景尚未完整验证。恢复被隐藏的应用时，也可能显示它的其他窗口。"
+        }
+      }
+    },
     meta: {
-      title: "KeyChord — 像弹和弦一样切换 Mac 窗口与应用",
-      desc: "仅 3.4 MB 的原生 macOS 菜单栏小工具，为应用绑定专属快捷和弦。即时直达、再次按下即隐藏，且无需辅助功能或输入监控权限。",
-      ogTitle: "KeyChord — 像弹和弦一样切换 Mac 窗口与应用",
-      ogDesc: "按住 ⌥，轻敲按键，目标应用瞬间置顶。原生 macOS 打造，仅 3.4 MB，无需任何系统权限。"
+      title: "KeyChord — 为应用与窗口设定专属快捷键",
+      desc: "原生 macOS 应用切换工具。支持独立窗口快捷键、设置向导与可选的辅助功能权限。应用快捷键无需额外授权。",
+      ogTitle: "KeyChord — 为应用与窗口设定专属快捷键",
+      ogDesc: "一个快捷键直达应用。支持独立窗口快捷键，提供设置向导，仅窗口控制需要辅助功能授权。"
     },
     nav: {
       links: {
+        windows: "窗口",
         pipeline: "工作原理",
         permissions: "权限说明",
         features: "核心特性",
@@ -1768,16 +1988,18 @@ var I18N = {
         faq: "常见问题"
       },
       sound: { on: "音效 开启", off: "音效 关闭" },
-      download: "下载"
+      download: "下载 v1.3.0"
     },
     hero: {
-      eyebrow: "原生 macOS · 零系统权限",
-      title: "像弹奏和弦一样<br><span class=\"grad\">切换你的应用。</span>",
-      sub: "按住 <b>⌥</b>，轻敲按键，目标应用瞬间置顶 —— 告别 ⌘Tab 循环找图标，告别调度中心满屏眼花，告别在程序坞费力瞄准。",
-      downloadBtn: "下载 macOS 版",
+      releaseNote: "v1.3.0 新增独立窗口快捷键、设置向导和快捷键替换确认。",
+      previewLink: "了解窗口快捷键",
+      eyebrow: "原生 macOS · 让手指记住常用操作",
+      title: "你的应用。<br>你的窗口。<br><span class=\"grad\">你的专属快捷键。</span>",
+      sub: "按住 <b>⌥</b>，按下一个键，应用即刻前置。为某个独立窗口也设置专属快捷键。",
+      downloadBtn: "下载 v1.3.0",
       viewSourceBtn: "查看源码",
       trustbar: {
-        size: "3.4 MB 体积",
+        size: "v1.3.0 · 4.5 MB",
         os: "macOS 14+",
         arch: "Apple 芯片与 Intel",
         license: "永久免费"
@@ -1806,9 +2028,9 @@ var I18N = {
       snapline: "其实只要：<em>一个和弦快捷键，一步直达。</em>"
     },
     pipeline: {
-      eyebrow: "工作原理",
-      title: "三步极速直达，无需任何授权。",
-      lede: "KeyChord 依托 macOS 历经数十年沉淀的两套原生底层 API，彻底规避了现代系统的各类权限弹窗。",
+      eyebrow: "应用快捷键",
+      title: "按一下切换，再按一下隐藏。",
+      lede: "应用快捷键无需额外授权。选择应用，录制组合键，然后保存。窗口快捷键会提供独立的可选设置流程。",
       stages: {
         stage1: {
           num: "STAGE 01",
@@ -1818,36 +2040,37 @@ var I18N = {
         stage2: {
           num: "STAGE 02",
           title: "标识解析",
-          desc: "和弦映射至 Bundle ID（应用唯一标识符），在内存中极速匹配正在运行的应用。",
+          desc: "快捷键找到你为它指定的应用。",
           runningStatus: "✓ 运行中"
         },
         stage3: {
           num: "STAGE 03",
           title: "原生激活",
-          desc: "AppKit API 将该应用的所有窗口即刻前置。再次按下相同快捷键，即可将其收起隐藏。"
+          desc: "将应用的全部窗口或最前方窗口唤到前台。再次按下，隐藏整个应用。"
         }
       },
       punchline: {
-        title: "看看省去了哪些危险操作：",
-        missing: "<s>事件监听 (Event tap)</s> &nbsp;·&nbsp; <s>辅助功能树 (Accessibility tree)</s> &nbsp;·&nbsp; <s>屏幕录制 (Screen recording)</s> &nbsp;·&nbsp; <s>AppleScript 自动化事件</s>"
+        title: "窗口快捷键有独立的操作方式。",
+        missing: "聚焦选中的窗口，再按一次仅最小化该窗口。关闭此选项后，快捷键只负责聚焦。"
       }
     },
     permissions: {
-      eyebrow: "信任的基石",
-      title: "其它切换工具都需要这个弹窗。",
-      lede: "辅助功能权限（Accessibility）允许应用读取 Mac 上的每个窗口、文本框乃至每一次按键。KeyChord 从不索取权限 —— 因为基于它的架构设计，它根本无需也不具备这些侵入式能力。",
+      eyebrow: "权限说明",
+      title: "额外授权，仅用于窗口控制。",
+      lede: "应用快捷键无需额外权限。窗口快捷键会在设置和切换时，使用辅助功能列出、聚焦和最小化你选择的窗口。",
       dialog: {
-        title: "“某款应用”想要使用辅助功能控制这台电脑。",
-        desc: "请在“系统设置”中的“隐私与安全性”设置中授予此应用程序访问权限。",
-        denyBtn: "拒绝",
-        openSettingsBtn: "打开系统设置"
+        title: "允许窗口控制",
+        desc: "添加窗口向导会说明 KeyChord 为什么需要辅助功能。在“隐私与安全性 → 辅助功能”中启用后，返回继续设置。",
+        denyBtn: "取消",
+        openSettingsBtn: "允许辅助功能…"
       },
-      stamp: "无需权限",
+      stamp: "仅窗口快捷键需要",
       afterNote: {
-        title: "KeyChord 不需要任何一项权限。",
-        desc: "安装即用，轻敲和弦，立享顺畅。没有任何权限弹窗，因为根本无需授权。"
+        title: "应用快捷键无需额外授权。",
+        desc: "窗口功能仅在“添加窗口”时请求权限。拒绝或撤销权限，不会影响应用快捷键。"
       },
       list: {
+        windowOnly: "仅窗口快捷键需要",
         accessibility: "辅助功能 (Accessibility)",
         inputMonitoring: "输入监控 (Input Monitoring)",
         screenRecording: "屏幕录制 (Screen Recording)",
@@ -1856,9 +2079,9 @@ var I18N = {
         notRequired: "无需权限"
       },
       trio: {
-        card1: { title: "配置数据永不出机", desc: "~/Library/…/config.json · chmod 0600 严格权限" },
+        card1: { title: "配置数据永不出机", desc: "私有本地配置，包含所选窗口的标题" },
         card2: { title: "无效配置安全阻断", desc: "格式错误 → 安全忽略不注册，绝不崩溃" },
-        card3: { title: "透明开源，随时查阅", desc: "GitHub 上约 3,900 行 Swift 原生代码" }
+        card3: { title: "透明开源，随时查阅", desc: "原生 Swift 源代码可在 GitHub 查看" }
       }
     },
     chordsheet: {
@@ -1883,16 +2106,16 @@ var I18N = {
     },
     features: {
       eyebrow: "核心特性",
-      title: "六大贴心设计，悬停预览交互。",
+      title: "日常操作，细节到位。",
       cards: {
         toggle: { title: "再次按下即可隐藏", desc: "同一个和弦键瞬间收起当前应用。" },
         launch: { title: "未运行时自动启动", desc: "应用已关闭？按下和弦自动拉起。" },
-        multi: { title: "所有窗口或仅前置", desc: "支持按应用单独设置，将该应用全部窗口一并置顶。" },
+        multi: { title: "选择应用的前置方式", desc: "唤前全部窗口，或最前方的窗口。指定独立窗口请看上方演示。" },
         conflict: {
-          title: "快捷键冲突智能检测",
-          desc: "快捷键被占用？一键自动迁移更换。",
+          title: "替换之前，先确认",
+          desc: "查看原有归属和新目标，确认后保存替换。",
           mockChip: "⌥E 已被其它应用占用",
-          mockBtn: "改为分配给 Obsidian"
+          mockBtn: "替换快捷键…"
         },
         menubar: { title: "常驻菜单栏，或完全隐形", desc: "隐藏程序坞图标，静默极简运行。" },
         login: { title: "开机静默启动", desc: "开机即就绪，时刻等待唤醒。" }
@@ -1901,7 +2124,7 @@ var I18N = {
     insight: {
       eyebrow: "使用统计",
       title: "仅统计自身触发数据，除此之外一概不看。",
-      lede: "KeyChord 只记录由<em>它自身</em>处理的和弦切换。它不记录按键历史、不监控窗口、不追踪其他应用的使用时长。正是这一纯粹的克制，践行了零权限承诺 —— 同时清晰呈现哪些快捷键真正融入了你的工作流。",
+      lede: "KeyChord 只统计<em>自身成功处理</em>的快捷键操作。数据保存在本地，按应用汇总，窗口快捷键也归入对应应用。统计中不包含窗口标题或内容。",
       windowTitle: "KeyChord — 使用统计",
       tiles: {
         today: { label: "今日切换", unit: "次切换" },
@@ -1916,7 +2139,7 @@ var I18N = {
       points: {
         point1: {
           title: "仅记录你触发的和弦",
-          desc: "仅当和弦成功置顶、隐藏或启动了目标应用时，计数器才会自增。应用内没有任何系统监听器、事件钩子 (event tap)，绝不监控其他应用本身。"
+          desc: "成功切换、隐藏或启动应用，以及聚焦或最小化窗口后，计数才会增加。统计无需额外权限，也不会监视桌面活动。"
         },
         point2: {
           title: "本地存储、自动截断且随时可清",
@@ -1940,7 +2163,7 @@ var I18N = {
     compare: {
       eyebrow: "横向对比",
       title: "Keyboard Maestro 也能做到这一点。",
-      lede: "但为了按下单一按键，你不得不运行一个庞大的宏引擎，并交出最高级别的辅助功能控制权。",
+      lede: "KeyChord 专注于专属快捷键。Keyboard Maestro 和 Raycast 提供更广泛的工作流，可按你的需求选择。",
       table: {
         headers: {
           keychord: "KeyChord",
@@ -1951,7 +2174,7 @@ var I18N = {
         rows: {
           accessibility: {
             label: "辅助功能权限",
-            keychord: "无需权限",
+            keychord: "仅窗口快捷键需要",
             keyboardMaestro: "必须开启",
             raycast: "窗口控制时必须开启",
             cmdTab: "系统内置"
@@ -1979,7 +2202,7 @@ var I18N = {
           },
           downloadSize: {
             label: "下载体积",
-            keychord: "3.4 MB",
+            keychord: "4.5 MB（v1.3.0）",
             keyboardMaestro: "较重安装包",
             raycast: "较重安装包",
             cmdTab: "—"
@@ -2003,14 +2226,14 @@ var I18N = {
       tableNote: "对比数据基于编写本文时各产品的官方文档说明 —— 最新特性请参考各产品官网。KeyChord 专注做好一件事，而其他工具承载了更多复合功能。",
       migrate: {
         title: "从 Keyboard Maestro 迁移？",
-        desc: "两款软件若注册了相同的快捷键会产生触发竞争。KeyChord 会自动检测 Keyboard Maestro 引擎的运行状态，并在菜单栏提示你停用对应的宏分组，防止冲突。",
+        desc: "KeyChord 会在 Keyboard Maestro 引擎运行时显示提醒。如有冲突，请在那里停用对应宏或修改组合键。替换确认只能调整 KeyChord 内部的快捷键，无法收回 macOS 或其他应用注册的组合键。",
         warnMock: "⚠︎ 请禁用 Keyboard Maestro 的“应用切换器”宏分组"
       }
     },
     power: {
       eyebrow: "极客与开发者",
       title: "纯粹透明，底层完全可配。",
-      lede: "单个纯文本 JSON 文件、6 个命令行参数，以及二进制内建的自检测试。",
+      lede: "本地 JSON 配置、实用的命令行工具，以及程序内置的自检。",
       jsonTips: {
         bundleId: "应用的 Bundle ID —— macOS 识别应用的唯一标识，不受其在磁盘上的安装路径影响。",
         modifiers: "支持 command、control、option 和 shift 的任意组合，必须至少指定一个修饰键。",
@@ -2023,7 +2246,7 @@ var I18N = {
       eyebrow: "安装上手",
       title: "1 分钟上手，迅速形成肌肉记忆。",
       steps: {
-        step1: { title: "拖入“应用程序”文件夹", desc: "3.4 MB 纯净磁盘映像。无安装器，无后台常驻守护进程 (daemon)。" },
+        step1: { title: "拖入“应用程序”文件夹", desc: "4.5 MB 纯净磁盘映像。无安装器，无后台常驻守护进程 (daemon)。" },
         step2: { title: "挑选并绑定常用应用", desc: "添加一行，直接按下期望的快捷键，即刻完成录入。" },
         step3: { title: "随心弹奏", desc: "指尖一个下午就能熟悉，从此再也回不去。" }
       }
@@ -2033,8 +2256,8 @@ var I18N = {
       title: "极致克制，小而纯粹。",
       lede: "专注于单一核心体验，原生实现，绝不在后台运行任何多余服务。",
       badges: {
-        download: "下载体积",
-        permissions: "所需系统权限",
+        download: "v1.3.0 下载体积",
+        permissions: "应用快捷键所需权限",
         maxShortcuts: "最大支持快捷键数",
         runtime: "纯原生打造 (无 ELECTRON)"
       }
@@ -2044,12 +2267,12 @@ var I18N = {
       title: "坦率真诚的解答。",
       items: [
         {
-          summary: "它真的完全不需要辅助功能（Accessibility）权限吗？",
-          answer: "是的。KeyChord 通过 Carbon 的 <code>RegisterEventHotKey</code> API 注册快捷键，macOS 只会针对你显式注册的组合键派发单一事件；并通过 AppKit 的原生激活 API 唤前窗口。这两个 API 均无法窥探其他键盘输入或读取其他应用的窗口内容，因此 macOS 根本无需弹出任何权限授权。"
+          summary: "什么时候需要辅助功能权限？",
+          answer: "应用快捷键使用 macOS 原生热键与应用激活机制，无需额外权限。窗口功能需要<b>辅助功能</b>来列出、聚焦和最小化独立窗口，仅在设置窗口快捷键时请求授权。不需要输入监控或屏幕录制权限。"
         },
         {
-          summary: "如果我设定的和弦快捷键已被 macOS 系统占用怎么办？",
-          answer: "该和弦键将直接注册失败，而不会与系统冲突争抢。运行 <code>KeyChord --probe-hotkeys</code> 可以清晰查看哪些快捷键成功注册、哪些已被占用。在应用内，如果你分配了已被其他应用占用的和弦，系统会弹窗提示并支持一键智能迁移。"
+          summary: "快捷键已被占用怎么办？",
+          answer: "对于 KeyChord 内部冲突，KeyChord 提供<b>替换快捷键</b>确认，显示原有归属和新目标。确认会清除原有分配并启用新目标；取消或保存失败会保留已有分配。macOS 或其他应用注册的快捷键无法被强制覆盖，请到对应应用或系统设置中修改，或换一个组合键。<code>KeyChord --probe-hotkeys</code> 可查看注册结果。"
         },
         {
           summary: "应用通过 Apple 公证了吗？首次启动会发生什么？",
@@ -2057,7 +2280,7 @@ var I18N = {
         },
         {
           summary: "支持 Apple 芯片和 Intel 芯片吗？",
-          answer: "均原生支持，兼容 macOS 14 Sonoma 及更高版本。基于 Swift 6.2 编译的原生二进制程序 —— 无 Electron、无需额外安装任何运行环境。"
+          answer: "均原生支持，兼容 macOS 14 Sonoma 及更高版本。基于 Swift 编译的原生二进制程序 —— 无 Electron、无需额外安装任何运行环境。"
         },
         {
           summary: "我可以让它完全隐形运行吗？",
@@ -2065,7 +2288,7 @@ var I18N = {
         },
         {
           summary: "使用统计功能 —— 究竟记录了哪些具体数据？",
-          answer: "仅记录由 KeyChord 本身所处理的和弦：即你在某天按下快捷键切换到了哪款应用的累计计数。它绝不会记录其他任何内容，因为它在系统底层根本无法获取其他数据。数据存储在配置目录下的 <code>usage.json</code> 文件中（权限 <code>chmod 0600</code>），超过 30 天的旧数据在写入时会自动丢弃，应用内没有任何网络请求代码。在设置中关闭“统计切换次数”即可立即停止计数；点击<b>“重置统计”</b>可彻底清除所有已有数据。"
+          answer: "成功的快捷键操作按应用和日期记录在本地 <code>usage.json</code> 中。窗口快捷键也归入对应应用，统计不包含窗口标题或内容。所选窗口标题单独保存在私有配置中，用于设置与重新连接。写入时会清理超过 30 天的数据。关闭“统计切换次数”可停止记录，<b>重置统计</b>可清除已有计数，不会上传任何数据。"
         },
         {
           summary: "它是收费软件吗？",
@@ -2076,8 +2299,8 @@ var I18N = {
     cta: {
       title: "弹奏你的第一个和弦。",
       lede: "下载体验，绑定 3 个常用应用，看看指尖是否还能忍受过去的繁琐。",
-      downloadBtn: "下载 KeyChord",
-      note: "v1.2.0 · 3.4 MB · macOS 14+ · <b>完全免费</b> · 无需系统权限",
+      downloadBtn: "下载 v1.3.0",
+      note: "v1.3.0 · 4.5 MB · macOS 14+ · <b>免费</b><br>应用快捷键无需权限。窗口快捷键使用可选的辅助功能授权。",
       sponsor: "永久免费 —— 若它赢得了你的指尖青睐，欢迎赞助支持"
     },
     footer: {
@@ -2088,19 +2311,73 @@ var I18N = {
         sponsor: "赞助项目"
       },
       copyright: "© 2026 KeyChord",
-      legal: "KeyChord 是一个独立开源项目，与 Apple、Stairways Software、Raycast 或本页面提及的任何其他公司均无附属、认可或赞助关系。所有应用程序名称与商标均归其各自所有者所有。"
+      legal: "KeyChord 是独立项目，与 Apple、Stairways Software、Raycast 或本页提及的其他公司不存在关联、背书或赞助关系。应用名称与商标归各自所有者所有。"
     }
   },
 
   ja: {
+    windows: {
+      "badge": "v1.3.0 の新機能",
+      "title": "同じアプリの、別のウィンドウへ。キーで直接。",
+      "lede": "選んだウィンドウにすぐフォーカス。もう一度押すと、そのウィンドウだけを最小化します。他のウィンドウは開いたままです。",
+      "steps": [
+        {
+          "title": "Add Window から始める",
+          "desc": "⇧⌘N でウィザードを開き、ウィンドウ操作のためにアクセシビリティを許可。アプリ用ショートカットには不要です。"
+        },
+        {
+          "title": "目的のウィンドウを選ぶ",
+          "desc": "アプリを選び、実際のタイトルから開いているウィンドウを指定。Show Window で対象を確認したら、設定に戻ります。"
+        },
+        {
+          "title": "名前とキーを決めて保存",
+          "desc": "ショートカットに名前を付け、キーの組み合わせを登録。「もう一度押すと最小化」をオフにすれば、フォーカスだけになります。"
+        }
+      ],
+      "demo": {
+        "app": "メモ · 2つのウィンドウ",
+        "appName": "メモ",
+        "label": "操作イメージ",
+        "project": "プロジェクトメモ",
+        "reading": "読書リスト",
+        "hint": "各キーで対象にフォーカス。もう一度押すと、そのウィンドウだけを最小化します。",
+        "focus": "「{name}」が手前に。同じキーでもう一度押すと最小化します。",
+        "minimize": "「{name}」を最小化しました。他のウィンドウは開いたまま。もう一度押すと復元します。"
+      },
+      "reconnect": {
+        "label": "ウィンドウの接続",
+        "title": "タイトルが変わっても、同じウィンドウへ。",
+        "desc": "ウィンドウが開いていて、KeyChord が動作している間は接続を維持します。どちらかを終了したら Choose Window で再接続。タイトルの完全一致による自動再接続は初期設定でオフで、一致するウィンドウがひとつの場合だけ使えます。"
+      },
+      "replace": {
+        "label": "確認してから割り当てを変更",
+        "title": "割り当て先を確認して、キーを移す。",
+        "desc": "Replace Shortcut で現在の割り当て先と新しい対象を表示。確認すると古い割り当てを解除し、新しい対象を有効にします。キャンセル時や保存失敗時は既存の割り当てを維持。macOS や他のアプリのキーは変更しません。"
+      },
+      "faq": {
+        "release": {
+          "summary": "v1.3.0 の新機能は？",
+          "answer": "ウィンドウごとのショートカット、Add Window ウィザード、置き換え前の確認を追加。Remove Shortcut のクラッシュも修正しました。Apple Silicon と Intel に対応したユニバーサルアプリです。"
+        },
+        "reconnect": {
+          "summary": "再起動後も同じウィンドウを見つけられますか？",
+          "answer": "KeyChord の再起動後やウィンドウを閉じた後は、Choose Window で再選択します。接続中のタイトル変更は問題ありません。任意のタイトル一致による再接続は、同じアプリに一致するウィンドウがひとつの場合だけ動作します。別のウィンドウが同じタイトルを使う可能性があるため、初期設定ではオフです。"
+        },
+        "limits": {
+          "summary": "どのウィンドウでも使えますか？",
+          "answer": "対応状況は各アプリのアクセシビリティ実装によります。対象がない場合や操作が非対応の場合は、復旧方法を表示します。最小化するにはフルスクリーンを解除してください。操作スペースやステージマネージャとの組み合わせは、まだ十分に検証していません。非表示のアプリを戻す際には、他のウィンドウも表示される場合があります。"
+        }
+      }
+    },
     meta: {
-      title: "KeyChord — 和音を弾くように、瞬時にアプリを切り替える",
-      desc: "キーコード（ショートカット和音）でアプリを瞬時に切り替える、3.4MBのmacOSネイティブメニューバーアプリ。アクセシビリティや入力監視などの権限は一切不要。再入力で非表示にも対応。",
-      ogTitle: "KeyChord — 和音を弾くように、瞬時にアプリを切り替える",
-      ogDesc: "⌥を押しながらキーを叩く。次の瞬間、アプリはもう最前面に。macOSネイティブ、軽量3.4MB、要求権限ゼロ。"
+      title: "KeyChord — アプリにも、ウィンドウにも、専用キーを",
+      desc: "macOS ネイティブのアプリ切り替えツール。ウィンドウ専用ショートカットと設定ウィザードに対応。アプリの切り替えは追加権限不要、ウィンドウ操作のみアクセシビリティ権限を使用します。",
+      ogTitle: "KeyChord — アプリにも、ウィンドウにも、専用キーを",
+      ogDesc: "キーひとつでアプリへ。ウィンドウごとのショートカットに対応。設定ウィザードで選び、ウィンドウ操作に必要な権限だけを許可できます。"
     },
     nav: {
       links: {
+        windows: "ウィンドウ",
         pipeline: "仕組み",
         permissions: "権限",
         features: "機能",
@@ -2109,16 +2386,18 @@ var I18N = {
         faq: "よくある質問"
       },
       sound: { on: "SOUND ON", off: "SOUND OFF" },
-      download: "ダウンロード"
+      download: "v1.3.0 を入手"
     },
     hero: {
-      eyebrow: "macOSネイティブ · 要求権限ゼロ",
-      title: "和音を弾くように、<br><span class=\"grad\">アプリを切り替える。</span>",
-      sub: "<b>⌥</b>を押して、キーを叩く。アプリはすでに最前面に——⌘Tabの目視探しも、Mission Controlも、Dockへのカーソル合わせも不要です。",
-      downloadBtn: "macOS版をダウンロード",
+      releaseNote: "v1.3.0 ではウィンドウごとのショートカット、設定ウィザード、割り当ての置き換え確認を追加しました。",
+      previewLink: "ウィンドウ用ショートカットを見る",
+      eyebrow: "macOS ネイティブ · 指が覚える操作",
+      title: "アプリにも。<br>ウィンドウにも。<br><span class=\"grad\">専用のキーを。</span>",
+      sub: "<b>⌥</b> を押しながら、キーをひとつ。アプリがすぐ手前に。特定のウィンドウにも専用キーを割り当てられます。",
+      downloadBtn: "v1.3.0 をダウンロード",
       viewSourceBtn: "ソースコードを見る",
       trustbar: {
-        size: "ダウンロード容量 3.4 MB",
+        size: "v1.3.0 · 4.5 MB",
         os: "macOS 14以降",
         arch: "Apple Silicon & Intel両対応",
         license: "完全無料・永久フリー"
@@ -2147,9 +2426,9 @@ var I18N = {
       snapline: "KeyChordなら、<em>たった1つの和音（コード）だけ。</em>"
     },
     pipeline: {
-      eyebrow: "動作原理",
-      title: "わずか3ステップ。許可が必要な権限はゼロ。",
-      lede: "KeyChordは、macOSに数十年前から存在する2つのネイティブAPIのみを使用。面倒なシステム権限ダイアログを一切必要としません。",
+      eyebrow: "アプリ用ショートカット",
+      title: "一度押して切り替え。もう一度で隠す。",
+      lede: "アプリ用ショートカットは追加権限なしで使えます。アプリを選び、キーを登録して保存。ウィンドウ機能は、必要な方だけ設定できます。",
       stages: {
         stage1: {
           num: "STAGE 01",
@@ -2159,36 +2438,37 @@ var I18N = {
         stage2: {
           num: "STAGE 02",
           title: "Resolve（解決）",
-          desc: "入力された和音をバンドルID（Bundle Identifier）にマッピングし、メモリ上で実行中のアプリと即座に照合します。",
+          desc: "登録したキーから、割り当てたアプリを見つけます。",
           runningStatus: "✓ 実行中"
         },
         stage3: {
           num: "STAGE 03",
           title: "Activate（前面化）",
-          desc: "AppKitが対象アプリの全ウィンドウを瞬時に最前面へ。もう一度同じ和音を押せば即座に非表示にします。"
+          desc: "アプリの全ウィンドウ、または最前面のウィンドウを手前に。もう一度押すと、アプリ全体を隠します。"
         }
       },
       punchline: {
-        title: "何が「存在しない」かにお気づきでしょうか。",
-        missing: "<s>Event tap（キー監視）</s> &nbsp;·&nbsp; <s>アクセシビリティツリー</s> &nbsp;·&nbsp; <s>画面収録</s> &nbsp;·&nbsp; <s>Apple Events</s>"
+        title: "ウィンドウ用ショートカットは動作が異なります。",
+        missing: "選んだウィンドウにフォーカス。もう一度押すと、そのウィンドウだけを最小化。この設定をオフにすれば、フォーカスのみになります。"
       }
     },
     permissions: {
-      eyebrow: "信頼の証",
-      title: "他のすべての切り替えアプリは、これを要求します。",
-      lede: "「アクセシビリティ」権限を与えると、そのアプリはMac上の全ウィンドウ、全入力欄、すべてのキーストロークを読み取ることが可能になります。KeyChordがそれを要求しないのは、設計上そもそも使う必要がないからです。",
+      eyebrow: "権限について",
+      title: "追加の許可は、ウィンドウ操作だけ。",
+      lede: "アプリ用ショートカットは追加権限不要です。ウィンドウ機能では、設定時と切り替え時にアクセシビリティ権限を使い、ウィンドウの一覧取得・フォーカス・最小化を行います。",
       dialog: {
-        title: "“Some App” はアクセシビリティ機能を使用してこのコンピュータを制御することを求めています。",
-        desc: "“システム設定”の“プライバシーとセキュリティ”設定でこのアプリケーションへのアクセスを許可してください。",
-        denyBtn: "拒否",
-        openSettingsBtn: "“システム設定”を開く"
+        title: "ウィンドウ操作を許可",
+        desc: "Add Window のウィザードで、権限が必要な理由を説明します。「プライバシーとセキュリティ → アクセシビリティ」で有効にしてから、設定に戻ります。",
+        denyBtn: "キャンセル",
+        openSettingsBtn: "アクセシビリティを許可…"
       },
-      stamp: "権限不要",
+      stamp: "ウィンドウ操作のみ",
       afterNote: {
-        title: "KeyChordは権限を一切求めません。",
-        desc: "インストールして、コードを弾くだけで完了。許可すべきものが何もないため、確認ダイアログすら出ません。"
+        title: "アプリ用ショートカットは追加権限なしで使えます。",
+        desc: "ウィンドウ機能は、Add Window の設定時だけ許可を求めます。許可しない場合や取り消した場合も、アプリ用ショートカットは使えます。"
       },
       list: {
+        windowOnly: "ウィンドウ操作のみ",
         accessibility: "アクセシビリティ",
         inputMonitoring: "入力監視",
         screenRecording: "画面収録",
@@ -2197,9 +2477,9 @@ var I18N = {
         notRequired: "権限不要"
       },
       trio: {
-        card1: { title: "設定データはMacの外に出ない", desc: "~/Library/…/config.json · chmod 0600" },
+        card1: { title: "設定データはMacの外に出ない", desc: "選択したウィンドウのタイトルも、非公開のローカル設定に保存" },
         card2: { title: "不正な設定はフェイルセーフ動作", desc: "不正な入力 → ホットキー未登録で安全停止（クラッシュなし）" },
-        card3: { title: "誰でも読める透明性", desc: "GitHubで公開中の約3,900行のSwiftコード" }
+        card3: { title: "誰でも読める透明性", desc: "Swift のソースコードを GitHub で閲覧可能" }
       }
     },
     chordsheet: {
@@ -2224,16 +2504,16 @@ var I18N = {
     },
     features: {
       eyebrow: "主な機能",
-      title: "研ぎ澄まされた6つの振る舞い。ホバーで動作を確認。",
+      title: "毎日の操作を、細部まで。",
       cards: {
         toggle: { title: "もう一度押して非表示", desc: "同じコードをもう一度弾くだけで、アプリを瞬時に隠せます。" },
         launch: { title: "未起動なら自動起動", desc: "アプリが終了していても、コード入力で自動的に起動します。" },
-        multi: { title: "全ウィンドウまたは単一ウィンドウ", desc: "アプリごとに個別設定。関連ウィンドウをまとめて前面に引き出せます。" },
+        multi: { title: "アプリの表示方法を選べる", desc: "全ウィンドウ、または最前面だけを表示。特定のウィンドウを選ぶ機能は上のデモで。" },
         conflict: {
-          title: "重複競合の自動検出",
-          desc: "すでに割り当て済み？ワンクリックで別のアプリへ移動できます。",
+          title: "置き換える前に確認",
+          desc: "現在の割り当て先と新しい対象を確認してから、置き換えを保存。",
           mockChip: "⌥E は割り当て済み",
-          mockBtn: "Obsidianに移動"
+          mockBtn: "Replace Shortcut…"
         },
         menubar: { title: "メニューバー常駐、または完全透過", desc: "Dockアイコンもメニューバーも非表示にし、完全に不可視化可能。" },
         login: { title: "ログイン時に自動起動", desc: "Macを起動した瞬間から、いつでも準備完了。" }
@@ -2242,7 +2522,7 @@ var I18N = {
     insight: {
       eyebrow: "利用統計",
       title: "アプリ切り替えの記録だけを、自分自身で完結。",
-      lede: "KeyChordがカウントするのは、<em>自身が処理した</em>コード切り替えのみです。キーストローク監視も、ウィンドウの覗き見も、他アプリの利用時間計測も行いません。この厳格な制限こそが「要求権限ゼロ」の約束を守る証であり、どのキーが本当に役立っているかを可視化するのに十分です。",
+      lede: "KeyChord が<em>正常に処理した</em>ショートカットだけをカウント。ローカルに保存し、アプリごとに集計します。ウィンドウ操作も同じアプリに集計され、統計にタイトルや内容は入りません。",
       windowTitle: "KeyChord — 統計情報",
       tiles: {
         today: { label: "今日", unit: "回の切り替え" },
@@ -2257,7 +2537,7 @@ var I18N = {
       points: {
         point1: {
           title: "発動したコードのみをカウント",
-          desc: "カウンターが増加するのは、コードによって実際にアプリを前面化・非表示・起動した瞬間だけです。オブザーバーもイベントタップも存在せず、他アプリを監視する仕組みは一切ありません。"
+          desc: "アプリの切り替え・非表示・起動、またはウィンドウのフォーカス・最小化が成功すると加算されます。統計に追加権限は不要で、デスクトップの操作を監視しません。"
         },
         point2: {
           title: "ローカル保存・容量上限・いつでも破棄可能",
@@ -2281,7 +2561,7 @@ var I18N = {
     compare: {
       eyebrow: "他ツールとの比較",
       title: "Keyboard Maestroでも同じようなことはできます。",
-      lede: "ただし、キーを1回押すだけのために、重厚なマクロエンジンを常駐させ、アクセシビリティ権限を丸ごと明け渡すことになります。",
+      lede: "KeyChord は専用ショートカットに機能を絞っています。Keyboard Maestro や Raycast は幅広いワークフローに対応。必要な機能に合わせて選べます。",
       table: {
         headers: {
           keychord: "KeyChord",
@@ -2292,7 +2572,7 @@ var I18N = {
         rows: {
           accessibility: {
             label: "アクセシビリティ権限",
-            keychord: "不要",
+            keychord: "ウィンドウ操作のみ",
             keyboardMaestro: "必須",
             raycast: "ウィンドウ操作に必須",
             cmdTab: "OS標準組込"
@@ -2320,7 +2600,7 @@ var I18N = {
           },
           downloadSize: {
             label: "ダウンロードサイズ",
-            keychord: "3.4 MB",
+            keychord: "4.5 MB（v1.3.0）",
             keyboardMaestro: "大容量（要インストーラ）",
             raycast: "大容量",
             cmdTab: "—"
@@ -2344,14 +2624,14 @@ var I18N = {
       tableNote: "※本比較表は執筆時点の各製品の公開仕様に基づいています。最新情報は各公式サイトをご確認ください。KeyChordは単一の目的に特化していますが、他のツールは多機能を目的としています。",
       migrate: {
         title: "Keyboard Maestroからの移行ですか？",
-        desc: "両方のアプリが同じホットキーを保持すると、アクティベーションの競合が発生します。KeyChordはKeyboard Maestroの動作を自動検知し、該当のマクログループを無効化するまでメニュー内に警告を表示します。",
+        desc: "KeyChord は Keyboard Maestro エンジンの起動を検出して注意を表示します。競合するマクロを無効にするか、そちらでキーを変更してください。置き換え確認で変更できるのは KeyChord 内の割り当てだけです。macOS や他のアプリが登録したキーは奪えません。",
         warnMock: "⚠︎ Keyboard Maestroのアプリ切り替えグループを無効化してください"
       }
     },
     power: {
       eyebrow: "パワーユーザー向け",
       title: "細部まで完全に制御可能。",
-      lede: "設定は単一のJSONファイル。6つのCLIフラグと、バイナリ内蔵の自己診断テスト。",
+      lede: "ローカルの JSON 設定、便利な CLI ツール、バイナリに組み込まれた自己テスト。",
       jsonTips: {
         bundleId: "アプリのバンドルID。ディスク上の配置パスに依存せず、macOSがアプリを一意に識別するための名前です。",
         modifiers: "command、control、option、shift の任意の組み合わせ。最低1つの指定が必要です。",
@@ -2374,8 +2654,8 @@ var I18N = {
       title: "意図して、小さく、シンプルに。",
       lede: "単一の役割を、ネイティブに完結。あなたが求めていないバックグラウンド処理は一切実行しません。",
       badges: {
-        download: "ダウンロード容量",
-        permissions: "要求権限",
+        download: "v1.3.0 のダウンロード",
+        permissions: "アプリ切り替えに必要な権限",
         maxShortcuts: "最大登録ショートカット数",
         runtime: "ネイティブ開発 (ELECTRON不使用)"
       }
@@ -2385,12 +2665,12 @@ var I18N = {
       title: "透明性のある回答。",
       items: [
         {
-          summary: "本当にアクセシビリティ権限は不要なのですか？",
-          answer: "はい、一切不要です。KeyChordはCarbonの <code>RegisterEventHotKey</code> を使用してホットキーを登録します。この仕組みでは、登録された特定の組み合わせの入力時のみmacOSからイベントが1件届きます。また、アプリの前面化にはAppKitのアクティベーションAPIを使用します。どちらの経路も他のキーストロークを監視したり他アプリのウィンドウ情報を取得したりできないため、macOSが権限ダイアログで制限すべき要素がそもそも存在しません。"
+          summary: "アクセシビリティ権限はいつ必要ですか？",
+          answer: "アプリ用ショートカットは macOS のホットキー登録とアプリのアクティブ化を使うため、追加権限は不要です。ウィンドウ機能は、一覧取得・フォーカス・最小化に<b>アクセシビリティ</b>権限を使い、設定時にだけ許可を求めます。入力監視や画面収録の権限は不要です。"
         },
         {
-          summary: "設定したコードがすでにmacOS側で使用されている場合はどうなりますか？",
-          answer: "OSと競合して無理に奪い合うのではなく、そのコードの登録のみが安全にスキップされます。<code>KeyChord --probe-hotkeys</code> を実行すれば、どのコードが正常に登録され、どれがシステム等に占有されているかを一目で確認できます。またアプリ内でも、既存の割り当てと重複した場合は1クリックで再割り当てできるダイアログが表示されます。"
+          summary: "キーがすでに使われていたら？",
+          answer: "KeyChord 内の重複には、<b>Replace Shortcut</b> の確認画面が表示されます。現在の割り当て先と新しい対象を確認して実行すると、以前の割り当てを解除し、新しい対象を有効にします。キャンセル時や保存失敗時は既存の割り当てを維持します。macOS や他のアプリが登録したキーは強制的に上書きできません。元のアプリやシステム設定で変更するか、別のキーを選んでください。<code>KeyChord --probe-hotkeys</code> で登録結果を確認できます。"
         },
         {
           summary: "Appleの公証（Notarization）は取得していますか？ 初回起動時はどうなりますか？",
@@ -2398,7 +2678,7 @@ var I18N = {
         },
         {
           summary: "Apple SiliconとIntelプロセッサの両方に対応していますか？",
-          answer: "macOS 14 Sonoma以降の環境であれば、Apple SiliconとIntelの両方に対応しています。Swift 6.2でビルドされたネイティブバイナリであり、Electronや追加ランタイムは一切不要です。"
+          answer: "macOS 14 Sonoma以降の環境であれば、Apple SiliconとIntelの両方に対応しています。Swiftでビルドされたネイティブバイナリであり、Electronや追加ランタイムは一切不要です。"
         },
         {
           summary: "メニューバーやDockから完全に隠して動かすことはできますか？",
@@ -2406,7 +2686,7 @@ var I18N = {
         },
         {
           summary: "統計機能では、具体的に何が記録されているのですか？",
-          answer: "KeyChord自身が処理したコードのみです。具体的には「どのアプリに切り替えたか」のカウンターと「押した日付」だけが記録されます。他アプリの情報は見えないため、それ以外のデータを記録することは不可能です。集計データは設定ファイルと同じ階層に <code>chmod 0600</code> 権限の <code>usage.json</code> としてローカル保存され、書き込み時に30日以前のデータは自動削除されます。外部へアップロードするネットワーク通信コードも一切含まれていません。設定で「切り替えをカウント」をオフにすれば記録は即座に停止し、「<b>統計をリセット</b>」を押せば既存の記録も完全に削除されます。"
+          answer: "成功した操作をアプリ・日付ごとにローカルの <code>usage.json</code> に記録します。ウィンドウ操作もアプリごとに集計し、統計にはタイトルや内容を含めません。選択したウィンドウのタイトルは設定と再接続のため、非公開の設定ファイルに別途保存します。30日を超えた統計は書き込み時に削除。「Count my switches」をオフにすると記録を停止し、<b>Reset Statistics</b> で集計を消去できます。外部への送信はありません。"
         },
         {
           summary: "料金はかかりますか？",
@@ -2417,8 +2697,8 @@ var I18N = {
     cta: {
       title: "最初のコードを弾いてみよう。",
       lede: "ダウンロードして、3つのアプリを割り当ててみてください。指先が以前の操作に戻れなくなるはずです。",
-      downloadBtn: "KeyChordをダウンロード",
-      note: "v1.2.0 · 3.4 MB · macOS 14以降 · <b>完全無料</b> · 要求権限ゼロ",
+      downloadBtn: "v1.3.0 をダウンロード",
+      note: "v1.3.0 · 4.5 MB · macOS 14以降 · <b>無料</b><br>アプリ用ショートカットは権限不要。ウィンドウ操作には任意のアクセシビリティ許可を使用します。",
       sponsor: "完全無料・永久フリー — あなたの指先に馴染んだら、ぜひスポンサー支援をお願いします"
     },
     footer: {
@@ -2429,7 +2709,7 @@ var I18N = {
         sponsor: "スポンサー"
       },
       copyright: "© 2026 KeyChord",
-      legal: "KeyChordは独立したオープンソースプロジェクトであり、Apple、Stairways Software、Raycast、または本ページに記載されているその他の企業と提携、推奨、または後援の関係にはありません。各アプリケーション名および商標は、それぞれの権利所有者に帰属します。"
+      legal: "KeyChord は独立したプロジェクトであり、Apple、Stairways Software、Raycast、その他本ページに記載された企業との提携・推奨・スポンサー関係はありません。アプリケーション名と商標は、それぞれの権利所有者に帰属します。"
     }
   }
 };
@@ -2498,6 +2778,7 @@ function applyLanguage(lang, savePref){
   });
 
   // Dynamic interactive cues
+  renderWindowDemo();
   paintSound();
   if(hint){
     hint.innerHTML = didInteract ? dict.hero.stage.hintInteracted : dict.hero.stage.hintInitial;
@@ -2887,7 +3168,7 @@ var TERM = [
   {t:"All self-tests passed.\n", c:"ok"},
   {t:"\n"},
   {t:"$ ", c:"p"}, {t:"KeyChord --version\n"},
-  {t:"KeyChord v1.2.0 (build 5)\n", c:"dimx"}
+  {t:"KeyChord v1.3.0 (build 6)\n", c:"dimx"}
 ];
 var termBody = document.getElementById("termBody"), termRan = false;
 function runTerm(){
@@ -2939,8 +3220,6 @@ var hasIO = "IntersectionObserver" in window;
 if(!hasIO){
   document.documentElement.classList.remove("js");
   document.getElementById("permList").classList.add("go");
-  document.getElementById("afterNote").classList.add("show");
-  document.getElementById("permDialog").classList.add("gone");
   runTerm();
 }
 var io = hasIO && new IntersectionObserver(function(entries){
@@ -2967,22 +3246,37 @@ if(hasIO){
     .forEach(function(el){ io.observe(el); });
 }
 
-/* permission dialog sequence */
-var permRan = false;
+/* Keep the permission explanation visible in every motion preference. */
 function runPermissions(){
-  if(permRan) return;
-  permRan = true;
-  var stamp = document.getElementById("permStamp"),
-      dialog = document.getElementById("permDialog"),
-      list = document.getElementById("permList"),
-      after = document.getElementById("afterNote");
-  if(reduce){ dialog.classList.add("gone"); list.classList.add("go"); after.classList.add("show"); return; }
-  setTimeout(function(){ stamp.classList.add("hit"); }, 480);
-  setTimeout(function(){ dialog.classList.add("gone"); }, 1250);
-  setTimeout(function(){ list.classList.add("go"); }, 1500);
-  setTimeout(function(){ stamp.style.opacity = "0"; stamp.style.transform = "rotate(-13deg) scale(1.25)"; }, 2200);
-  setTimeout(function(){ after.classList.add("show"); }, 2500);
+  document.getElementById("permList").classList.add("go");
 }
+
+/* Window demo: focus a target, minimize only that target, restore on next press. */
+var windowDemo = {front:"project", minimized:{project:false,reading:false}, last:null};
+function renderWindowDemo(){
+  var copy = (I18N[currentLang] || I18N.en).windows.demo;
+  ["project", "reading"].forEach(function(id){
+    var el = document.getElementById(id === "project" ? "windowProject" : "windowReading");
+    el.classList.toggle("focused", windowDemo.front === id);
+    el.classList.toggle("minimized", windowDemo.minimized[id]);
+    el.setAttribute("aria-hidden", String(windowDemo.minimized[id]));
+    document.getElementById(id + "Key").setAttribute("aria-pressed", String(windowDemo.front === id));
+  });
+  var last = windowDemo.last;
+  document.getElementById("windowDemoStatus").textContent = last
+    ? copy[last.action].replace("{name}", copy[last.id]) : copy.hint;
+}
+function playWindowChord(id){
+  var action = windowDemo.front === id ? "minimize" : "focus";
+  windowDemo.minimized[id] = action === "minimize";
+  var other = id === "project" ? "reading" : "project";
+  windowDemo.front = action === "focus" ? id : (windowDemo.minimized[other] ? null : other);
+  windowDemo.last = {id:id, action:action};
+  renderWindowDemo();
+}
+["project", "reading"].forEach(function(id){
+  document.getElementById(id + "Key").addEventListener("click", function(){ playWindowChord(id); });
+});
 
 /* feature cards: hover on pointer devices, in-view on touch */
 var cards = document.querySelectorAll(".fcard");

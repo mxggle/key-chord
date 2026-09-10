@@ -19,6 +19,9 @@ struct SettingsView: View {
         } detail: {
             detail
         }
+        .sheet(item: $viewModel.windowSetup) { request in
+            WindowSetupView(viewModel: viewModel, request: request)
+        }
         .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 840, minHeight: 580)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -48,14 +51,14 @@ struct SettingsView: View {
             presenting: shortcutConflict
         ) { conflict in
             Button("Cancel", role: .cancel) {}
-            Button("Move Shortcut") {
+            Button("Replace Shortcut", role: .destructive) {
                 viewModel.moveShortcut(conflict)
                 shortcutConflict = nil
             }
         } message: { conflict in
             Text(
                 "\(conflict.displayShortcut) is currently assigned to \(conflict.sourceName). "
-                    + "Move it to \(conflict.targetName)? The shortcut will be removed from \(conflict.sourceName)."
+                    + "Assign it to “\(conflict.targetName)” instead? The previous assignments will be cleared when you save."
             )
         }
     }
@@ -126,7 +129,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 pageHeader(
                     title: "Keyboard Shortcuts",
-                    subtitle: "Switch to an app instantly. Press the same shortcut again to hide it."
+                    subtitle: "Switch to an app or a specific window. Press again to hide the app or minimize the window."
                 )
 
                 if viewModel.configuration.shortcuts.isEmpty {
@@ -135,7 +138,7 @@ struct SettingsView: View {
                     ContentUnavailableView(
                         "No Results",
                         systemImage: "magnifyingglass",
-                        description: Text("No applications match your search.")
+                        description: Text("No shortcuts match your search.")
                     )
                     .frame(maxWidth: .infinity, minHeight: 280)
                 } else {
@@ -152,7 +155,7 @@ struct SettingsView: View {
         .searchable(
             text: $viewModel.searchText,
             placement: .toolbar,
-            prompt: "Search apps or shortcuts"
+            prompt: "Search apps, windows, or shortcuts"
         )
         .toolbar { addApplicationToolbar }
     }
@@ -160,7 +163,7 @@ struct SettingsView: View {
     private var shortcutListSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Applications")
+                Text("Applications & Windows")
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -173,7 +176,8 @@ struct SettingsView: View {
                     if let binding = viewModel.binding(forShortcutID: shortcut.id) {
                         ShortcutRow(
                             shortcut: binding,
-                            issue: viewModel.registrationIssues[shortcut.id],
+                            issue: viewModel.registrationIssues[shortcut.id] ?? viewModel.windowIssues[shortcut.id],
+                            onChooseWindow: { viewModel.chooseWindow(for: shortcut.id) },
                             onShortcutChange: { key, modifiers in
                                 shortcutConflict = viewModel.assignShortcut(
                                     to: shortcut.id,
@@ -216,7 +220,7 @@ struct SettingsView: View {
                 Circle()
                     .fill(.green)
                     .frame(width: 6, height: 6)
-                Text("\(enabledCount) active")
+                Text("\(enabledCount) enabled")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -229,9 +233,9 @@ struct SettingsView: View {
                 .font(.system(size: 42, weight: .light))
                 .foregroundStyle(.tertiary)
                 .padding(.bottom, 2)
-            Text("No Applications Yet")
+            Text("No Shortcuts Yet")
                 .font(.title3.weight(.semibold))
-            Text("Add an application to create your first keyboard shortcut.")
+            Text("Add an application or an open window to get started.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Button(action: viewModel.addApplication) {
@@ -240,6 +244,7 @@ struct SettingsView: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .padding(.top, 8)
+            Button("Add Window…", action: viewModel.addWindow)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 72)
@@ -323,8 +328,8 @@ struct SettingsView: View {
             )
             StatTile(
                 value: "\(summary.chordsUsed)/\(summary.chordsEnabled)",
-                title: "Chords in use",
-                caption: "of your active shortcuts"
+                title: "Apps in use",
+                caption: "with active shortcuts"
             )
         }
     }
@@ -359,13 +364,13 @@ struct SettingsView: View {
     }
 
     private func statisticsDormant(_ summary: UsageSummary) -> some View {
-        settingsGroup("Dormant chords") {
+        settingsGroup("Unused apps") {
             HStack(spacing: 8) {
                 Image(systemName: "lightbulb.fill")
                     .foregroundStyle(.yellow)
                 Text(
-                    "Active shortcuts you haven't pressed in \(summary.windowDays) days. "
-                        + "Reassign the key or remove the app to keep your map small."
+                    "Apps you haven't switched to in \(summary.windowDays) days. "
+                        + "Window and application shortcuts share the same app totals."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -575,8 +580,8 @@ struct SettingsView: View {
                     FeatureRow(
                         symbol: "hand.raised.slash.fill",
                         color: .blue,
-                        title: "Zero permissions",
-                        detail: "No Accessibility or Input Monitoring privileges needed."
+                        title: "Optional window control",
+                        detail: "App shortcuts need no permissions. Window shortcuts use Accessibility."
                     )
                     Divider().padding(.leading, 54)
                     FeatureRow(
@@ -622,6 +627,13 @@ struct SettingsView: View {
             }
             .keyboardShortcut("n")
             .help("Add Application (⌘N)")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button(action: viewModel.addWindow) {
+                Label("Add Window", systemImage: "macwindow.badge.plus")
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .help("Add a shortcut for one open window (⇧⌘N)")
         }
     }
 
@@ -783,6 +795,7 @@ private struct SidebarRow: View {
 private struct ShortcutRow: View {
     @Binding var shortcut: ShortcutDefinition
     var issue: String?
+    var onChooseWindow: () -> Void = {}
     let onShortcutChange: (String, [ShortcutModifier]) -> Void
     let onRemove: () -> Void
 
@@ -798,10 +811,22 @@ private struct ShortcutRow: View {
                 Text(shortcut.name)
                     .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
-                Text(shortcut.bundleIdentifier)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
+                if let target = shortcut.windowTarget {
+                    Label("Window · \(target.applicationName)", systemImage: "macwindow")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    if let issue {
+                        Text(issue).font(.caption).foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Choose Window…", action: onChooseWindow)
+                        .buttonStyle(.link).font(.caption)
+                        .help("Select or replace the window for this shortcut")
+                } else {
+                    Text(shortcut.bundleIdentifier)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
             }
             .opacity(shortcut.enabled ? 1 : 0.55)
 
@@ -812,7 +837,7 @@ private struct ShortcutRow: View {
                     .foregroundStyle(.orange)
                     .imageScale(.medium)
                     .help(issue)
-                    .accessibilityLabel("Shortcut registration problem")
+                    .accessibilityLabel(issue)
             }
 
             ShortcutRecorder(
@@ -829,7 +854,7 @@ private struct ShortcutRow: View {
                 .disabled(shortcut.key.isEmpty || shortcut.modifiers.isEmpty)
                 .help(
                     shortcut.key.isEmpty
-                        ? "Record a shortcut before enabling this app."
+                        ? "Record a shortcut before enabling it."
                         : "Enable shortcut"
                 )
                 .accessibilityLabel("Enable shortcut for \(shortcut.name)")
@@ -857,8 +882,8 @@ private struct ShortcutRow: View {
         .onHover { isHovering = $0 }
         .animation(.snappy(duration: 0.15), value: isHovering)
         .contextMenu { rowActions }
-        .alert("Rename Application", isPresented: $isRenaming) {
-            TextField("Application name", text: $draftName)
+        .alert("Rename Shortcut", isPresented: $isRenaming) {
+            TextField("Shortcut name", text: $draftName)
             Button("Cancel", role: .cancel) {}
             Button("Rename", action: commitRename)
                 .disabled(draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -874,11 +899,16 @@ private struct ShortcutRow: View {
             isRenaming = true
         }
         Divider()
-        Toggle("Launch if closed", isOn: $shortcut.launchIfNeeded)
-        Toggle("Hide when active", isOn: $shortcut.hideWhenFrontmost)
-        Toggle("Activate all windows", isOn: $shortcut.activateAllWindows)
+        if shortcut.windowTarget != nil {
+            Button("Choose Window…", action: onChooseWindow)
+            Toggle("Minimize when focused", isOn: $shortcut.hideWhenFrontmost)
+        } else {
+            Toggle("Launch if closed", isOn: $shortcut.launchIfNeeded)
+            Toggle("Hide when active", isOn: $shortcut.hideWhenFrontmost)
+            Toggle("Activate all windows", isOn: $shortcut.activateAllWindows)
+        }
         Divider()
-        Button("Remove Application", role: .destructive, action: onRemove)
+        Button("Remove Shortcut", role: .destructive, action: onRemove)
     }
 
     private func commitRename() {
