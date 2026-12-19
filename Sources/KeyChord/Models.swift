@@ -3,8 +3,8 @@ import Foundation
 
 enum AppInfo {
     static let name = "KeyChord"
-    static let version = "1.3.0"
-    static let buildNumber = "6"
+    static let version = "1.3.1"
+    static let buildNumber = "7"
 }
 
 enum ShortcutModifier: String, Codable, CaseIterable, Sendable {

@@ -70,7 +70,7 @@ struct WindowSetupView: View {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
                 if trusted {
-                    Button(conflict != nil ? "Replace Shortcut…" : (viewModel.isDirty ? "Save All Changes" : "Save Shortcut"), action: save)
+                    Button(conflict != nil ? "Replace Shortcut…" : "Save Shortcut", action: save)
                         .buttonStyle(.borderedProminent)
                         .keyboardShortcut(.defaultAction)
                         .disabled(!canSave)
@@ -91,8 +91,7 @@ struct WindowSetupView: View {
             }
         } message: { pending in
             let conflict = pending.conflict
-            Text("\(conflict.displayShortcut) is assigned to \(conflict.sourceName). Assign it to “\(conflict.targetName)” instead? The previous assignments will be cleared."
-                 + (viewModel.isDirty ? " Your other pending changes will also be saved." : ""))
+            Text("\(conflict.displayShortcut) is assigned to \(conflict.sourceName). Assign it to “\(conflict.targetName)” instead? The previous assignments will be cleared.")
         }
         .task { initialize() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -200,10 +199,6 @@ struct WindowSetupView: View {
                     Text("Only reconnects when exactly one window in this app matches. A different window may reuse the same title, so leave this off for changing or sensitive windows.")
                         .foregroundStyle(.secondary)
                 }.font(.caption).padding(.top, 6)
-            }
-            if viewModel.isDirty {
-                Text("Saving also applies your pending changes in Settings.")
-                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }

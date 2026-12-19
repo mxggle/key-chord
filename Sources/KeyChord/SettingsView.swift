@@ -40,7 +40,7 @@ struct SettingsView: View {
                 viewModel.resetToDefaults()
             }
         } message: {
-            Text("Your current shortcut list will be replaced after you save.")
+            Text("Your current shortcut list will be replaced right away.")
         }
         .alert(
             "Shortcut Already in Use",
@@ -58,7 +58,7 @@ struct SettingsView: View {
         } message: { conflict in
             Text(
                 "\(conflict.displayShortcut) is currently assigned to \(conflict.sourceName). "
-                    + "Assign it to “\(conflict.targetName)” instead? The previous assignments will be cleared when you save."
+                    + "Assign it to “\(conflict.targetName)” instead? The previous assignments will be cleared."
             )
         }
     }
@@ -178,6 +178,7 @@ struct SettingsView: View {
                             shortcut: binding,
                             issue: viewModel.registrationIssues[shortcut.id] ?? viewModel.windowIssues[shortcut.id],
                             onChooseWindow: { viewModel.chooseWindow(for: shortcut.id) },
+                            onChangeApplication: { viewModel.changeApplication(for: shortcut.id) },
                             onShortcutChange: { key, modifiers in
                                 shortcutConflict = viewModel.assignShortcut(
                                     to: shortcut.id,
@@ -682,8 +683,8 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var saveBar: some View {
-        // Only take up space when there are unsaved changes or a message to
-        // show; an always-visible disabled bar adds noise without value.
+        // Edits save themselves, so this bar only appears for a message or for
+        // an edit that could not be saved (for example, one that is invalid).
         if viewModel.isDirty || viewModel.feedbackMessage != nil {
             HStack(spacing: 12) {
                 if let feedback = viewModel.feedbackMessage {
@@ -704,12 +705,11 @@ struct SettingsView: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                Button("Revert", action: viewModel.revert)
-                    .disabled(!viewModel.isDirty)
-                Button("Save Changes", action: viewModel.save)
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!viewModel.isDirty || viewModel.validationMessage != nil)
+                if viewModel.isDirty {
+                    Button("Revert", action: viewModel.revert)
+                    Button("Try Again", action: viewModel.save)
+                        .disabled(viewModel.validationMessage != nil)
+                }
             }
             .animation(.smooth, value: viewModel.feedbackMessage)
             .padding(.horizontal, 20)
@@ -796,6 +796,7 @@ private struct ShortcutRow: View {
     @Binding var shortcut: ShortcutDefinition
     var issue: String?
     var onChooseWindow: () -> Void = {}
+    var onChangeApplication: () -> Void = {}
     let onShortcutChange: (String, [ShortcutModifier]) -> Void
     let onRemove: () -> Void
 
@@ -805,7 +806,14 @@ private struct ShortcutRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            applicationIcon
+            if shortcut.windowTarget == nil {
+                Button(action: onChangeApplication) { applicationIcon }
+                    .buttonStyle(.plain)
+                    .help("Change the application for this shortcut, keeping its keys")
+                    .accessibilityLabel("Change application for \(shortcut.name)")
+            } else {
+                applicationIcon
+            }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(shortcut.name)
@@ -903,6 +911,8 @@ private struct ShortcutRow: View {
             Button("Choose Window…", action: onChooseWindow)
             Toggle("Minimize when focused", isOn: $shortcut.hideWhenFrontmost)
         } else {
+            Button("Change Application…", action: onChangeApplication)
+            Divider()
             Toggle("Launch if closed", isOn: $shortcut.launchIfNeeded)
             Toggle("Hide when active", isOn: $shortcut.hideWhenFrontmost)
             Toggle("Activate all windows", isOn: $shortcut.activateAllWindows)

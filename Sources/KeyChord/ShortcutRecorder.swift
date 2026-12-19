@@ -42,14 +42,19 @@ final class ShortcutRecorderControl: NSButton {
     }
     var onShortcutChange: ((String, [ShortcutModifier]) -> Void)?
 
+    /// While recording, every global hot key is unregistered so the chord
+    /// being pressed reaches this control. Recording must therefore end as soon
+    /// as the user stops looking at it, or all shortcuts stay dead.
     private var isRecording = false {
         didSet {
             updatePresentation()
-            if isRecording != oldValue {
-                NotificationCenter.default.post(name: .shortcutRecordingChanged, object: isRecording)
-            }
+            guard isRecording != oldValue else { return }
+            if isRecording { startWatchingForAbandonment() } else { stopWatchingForAbandonment() }
+            NotificationCenter.default.post(name: .shortcutRecordingChanged, object: isRecording)
         }
     }
+    private var abandonmentObservers: [NSObjectProtocol] = []
+    private var outsideClickMonitor: Any?
 
     override var acceptsFirstResponder: Bool { true }
     override var intrinsicContentSize: NSSize { NSSize(width: 132, height: 26) }
@@ -86,8 +91,53 @@ final class ShortcutRecorderControl: NSButton {
     }
 
     override func viewWillMove(toWindow newWindow: NSWindow?) {
-        if newWindow == nil { isRecording = false }
+        if newWindow !== window { cancelRecording() }
         super.viewWillMove(toWindow: newWindow)
+    }
+
+    /// Ends recording without changing the shortcut and gives up focus, so a
+    /// later click is needed to record again.
+    private func cancelRecording() {
+        guard isRecording else { return }
+        isRecording = false
+        if window?.firstResponder === self { window?.makeFirstResponder(nil) }
+    }
+
+    /// Stops recording when the window closes or loses focus, the app moves to
+    /// the background, or the user clicks anywhere else. Previously the control
+    /// stayed first responder in those cases and kept every hot key
+    /// unregistered, even though nothing on screen looked focused.
+    private func startWatchingForAbandonment() {
+        stopWatchingForAbandonment()
+        let center = NotificationCenter.default
+        let cancel: @Sendable (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.cancelRecording() }
+        }
+        abandonmentObservers = [
+            center.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main, using: cancel),
+            center.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main, using: cancel),
+            center.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main, using: cancel),
+        ]
+        outsideClickMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] event in
+            let clickedWindow = event.window
+            let location = event.locationInWindow
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let inside = clickedWindow === self.window
+                    && self.bounds.contains(self.convert(location, from: nil))
+                if !inside { self.cancelRecording() }
+            }
+            return event
+        }
+    }
+
+    private func stopWatchingForAbandonment() {
+        for observer in abandonmentObservers { NotificationCenter.default.removeObserver(observer) }
+        abandonmentObservers = []
+        if let outsideClickMonitor { NSEvent.removeMonitor(outsideClickMonitor) }
+        outsideClickMonitor = nil
     }
 
     override func keyDown(with event: NSEvent) {

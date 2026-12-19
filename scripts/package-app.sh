@@ -30,7 +30,13 @@ done
 mkdir -p "${BUILD_DIR}/universal-release"
 EXECUTABLE_PATH="${BUILD_DIR}/universal-release/${PRODUCT_NAME}"
 lipo -create "${EXECUTABLE_SLICES[@]}" -output "${EXECUTABLE_PATH}"
-lipo "${EXECUTABLE_PATH}" -verify_arch arm64 x86_64
+# `lipo -verify_arch` is rejected by some Command Line Tools releases; compare
+# the reported architectures instead.
+EXECUTABLE_ARCHS=" $(lipo -archs "${EXECUTABLE_PATH}") "
+if [[ "${EXECUTABLE_ARCHS}" != *" arm64 "* || "${EXECUTABLE_ARCHS}" != *" x86_64 "* ]]; then
+    print -u2 "Universal executable is missing a slice:${EXECUTABLE_ARCHS}"
+    exit 1
+fi
 if [[ "$("${EXECUTABLE_PATH}" --version)" != "${EXPECTED_VERSION}" ]]; then
     print -u2 "Executable version does not match packaging/Info.plist."
     exit 1
