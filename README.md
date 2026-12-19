@@ -4,7 +4,7 @@
 
 # KeyChord
 
-[![Version](https://img.shields.io/badge/version-1.3.0-blue.svg)](packaging/Info.plist)
+[![Version](https://img.shields.io/badge/version-1.3.1-blue.svg)](packaging/Info.plist)
 [![macOS](https://img.shields.io/badge/macOS-14.0%2B-apple.svg)](Package.swift)
 [![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)](Package.swift)
 
@@ -75,9 +75,9 @@ Use the provided packaging script to compile a universal Apple Silicon + Intel r
 The compiled application bundle will be created at:
 ```text
 .build/KeyChord.app
-.build/KeyChord-v1.3.0.dmg
-.build/KeyChord-v1.3.0.zip
-.build/KeyChord-v1.3.0-SHA256SUMS.txt
+.build/KeyChord-v1.3.1.dmg
+.build/KeyChord-v1.3.1.zip
+.build/KeyChord-v1.3.1-SHA256SUMS.txt
 ```
 
 > **Note on Code Signing**: The build script automatically signs the bundle using the first available local code-signing identity, falling back to ad-hoc signing (`-`) if none exists.
@@ -193,7 +193,7 @@ KeyChord includes utility flags for automation, diagnostics, and testing:
 ```bash
 # Check version
 KeyChord --version
-# Output: KeyChord v1.3.0 (build 6)
+# Output: KeyChord v1.3.1 (build 7)
 
 # Test shortcut registration for system conflicts
 KeyChord --probe-hotkeys
@@ -254,7 +254,13 @@ swift run KeyChord --self-test
 
 ## 📄 Versioning
 
-Current Version: **`1.3.0`** (Build `6`)
+Current Version: **`1.3.1`** (Build `7`)
+
+Changes in **v1.3.1**:
+- Settings save automatically: every edit is validated, written and applied on its own, and the Save Changes button is gone. An edit that cannot be saved stays visible with its reason, Revert and Try Again.
+- Added Change Application… (row menu, or click the app icon) to point a shortcut at a different app without re-recording its keys.
+- Fixed every shortcut going dead after clicking the shortcut recorder and then clicking elsewhere, switching apps or closing Settings. Recording now ends whenever the recorder loses attention.
+- Fixed `package-app.sh` on Command Line Tools releases whose `lipo` rejects `-verify_arch`.
 
 Changes in **v1.3.0**:
 - Added individual-window shortcuts with an Add Window wizard, preview, naming, and optional Accessibility access. App shortcuts remain permission-free.
