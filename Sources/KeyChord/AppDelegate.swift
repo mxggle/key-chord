@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var configuration: SwitcherConfiguration?
     private var registrations: [HotKeyRegistration] = []
     private var windowIssues: [String: String] = [:]
+    private var workspaceIssues: [String: String] = [:]
     private var loadError: Error?
     private var statusItem: NSStatusItem?
     private var todayMenuItem: NSMenuItem?
@@ -61,6 +62,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.openSettings()
                 self?.settingsWindowController?.viewModel.showWindowIssue(shortcut, result: result)
             }
+        }
+        hotKeyManager.onWorkspaceResult = { [weak self] workspace, result in
+            self?.workspaceIssues[workspace.id] = result.issue
+            self?.settingsWindowController?.viewModel.reportWorkspaceResult(workspace, result: result)
+            self?.rebuildMenu()
+            if result.issue != nil { NSSound.beep() }
         }
         configureStatusItem()
         reloadConfiguration()
@@ -200,8 +207,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 menu.addItem(warning)
             }
 
+            if let workspaces = configuration?.workspaces, !workspaces.isEmpty {
+                menu.addItem(.separator())
+                let workspaceHeading = NSMenuItem(title: "Workspaces", action: nil, keyEquivalent: "")
+                workspaceHeading.isEnabled = false
+                menu.addItem(workspaceHeading)
+                for workspace in workspaces {
+                    let registered = registrations.contains {
+                        $0.workspace?.id == workspace.id && $0.error == nil
+                    }
+                    let chord = registered ? "\(workspace.displayShortcut)  " : ""
+                    let item = NSMenuItem(
+                        title: chord + workspace.name,
+                        action: #selector(activateWorkspace(_:)),
+                        keyEquivalent: ""
+                    )
+                    item.target = self
+                    item.representedObject = workspace.id
+                    let icon = NSImage(systemSymbolName: "rectangle.3.group", accessibilityDescription: "Workspace")
+                    icon?.isTemplate = true
+                    item.image = icon
+                    if let issue = workspaceIssues[workspace.id] {
+                        item.title = "⚠︎ " + item.title
+                        item.toolTip = issue
+                    } else {
+                        item.toolTip = "Switch to the \(workspace.name) workspace"
+                    }
+                    menu.addItem(item)
+                }
+                menu.addItem(.separator())
+            }
+
             if configuration?.settings.showShortcutsInMenu ?? true {
-                for registration in registrations {
+                for registration in registrations where registration.workspace == nil {
                     let item = NSMenuItem(
                         title: "\(registration.shortcut.displayShortcut)  \(registration.shortcut.name)",
                         action: #selector(activateShortcut(_:)),
@@ -311,6 +349,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotKeyManager.perform(shortcut)
     }
 
+    @objc private func activateWorkspace(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String,
+              let workspace = configuration?.workspaces.first(where: { $0.id == id }) else { return }
+        hotKeyManager.perform(workspace: workspace)
+    }
+
     private func publishRegistrationIssues() {
         var issues: [String: String] = [:]
         for registration in registrations where registration.error != nil {
@@ -324,7 +368,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             let loadedConfiguration = try configurationStore.loadOrCreate()
             configuration = loadedConfiguration
-            registrations = hotKeyManager.register(loadedConfiguration.shortcuts)
+            registrations = hotKeyManager.register(
+                loadedConfiguration.shortcuts,
+                workspaces: loadedConfiguration.workspaces
+            )
             loadError = nil
             applyDockVisibility(loadedConfiguration.settings.showDockIcon)
             applyStatusItemVisibility(loadedConfiguration.settings.showMenuBarIcon)
@@ -375,7 +422,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyConfiguration(_ updatedConfiguration: SwitcherConfiguration) {
         configuration = updatedConfiguration
         windowIssues = [:]
-        registrations = hotKeyManager.register(updatedConfiguration.shortcuts)
+        workspaceIssues = [:]
+        registrations = hotKeyManager.register(
+            updatedConfiguration.shortcuts,
+            workspaces: updatedConfiguration.workspaces
+        )
         loadError = nil
         applyDockVisibility(updatedConfiguration.settings.showDockIcon)
         applyStatusItemVisibility(updatedConfiguration.settings.showMenuBarIcon)

@@ -67,11 +67,12 @@ enum WindowSwitchEngine {
     }
 }
 
-/// All AX objects and calls stay on this serial queue. Nothing polls the desktop.
+/// All AX objects and calls stay on this serial queue. Nothing polls the desktop;
+/// workspace restores wait, bounded, only for apps they just launched or unhid.
 /// Each IPC has a timeout; discovery has a total budget and reads only the chosen app.
 final class WindowShortcutService: @unchecked Sendable {
     static let shared = WindowShortcutService()
-    private let queue = DispatchQueue(label: "com.harry.keychord.windows", qos: .userInitiated)
+    let queue = DispatchQueue(label: "com.harry.keychord.windows", qos: .userInitiated)
     private let controller = AccessibilityWindowController()
 
     var isTrusted: Bool { AXIsProcessTrusted() }

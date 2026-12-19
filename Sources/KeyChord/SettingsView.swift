@@ -8,8 +8,8 @@ struct SettingsView: View {
     @State private var shortcutConflict: SettingsViewModel.ShortcutConflict?
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
-    private let contentMaxWidth: CGFloat = 720
-    private var containerShape: RoundedRectangle {
+    let contentMaxWidth: CGFloat = 720
+    var containerShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
     }
 
@@ -21,6 +21,9 @@ struct SettingsView: View {
         }
         .sheet(item: $viewModel.windowSetup) { request in
             WindowSetupView(viewModel: viewModel, request: request)
+        }
+        .sheet(item: $viewModel.editingWorkspaceApplications) { request in
+            WorkspaceApplicationsSheet(viewModel: viewModel, workspaceID: request.workspaceID)
         }
         .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 840, minHeight: 580)
@@ -105,6 +108,8 @@ struct SettingsView: View {
         switch viewModel.selectedSection ?? .shortcuts {
         case .shortcuts:
             shortcutsPage
+        case .workspaces:
+            workspacesPage
         case .statistics:
             statisticsPage
         case .general:
@@ -117,6 +122,7 @@ struct SettingsView: View {
     private func sidebarBadge(for section: SettingsSection) -> Int {
         switch section {
         case .shortcuts: viewModel.configuration.shortcuts.count
+        case .workspaces: viewModel.configuration.workspaces.count
         case .statistics: viewModel.usageSummary.todayTotal
         case .general, .about: 0
         }
@@ -669,7 +675,7 @@ struct SettingsView: View {
 
     // MARK: - Shared components
 
-    private func pageHeader(title: String, subtitle: String) -> some View {
+    func pageHeader(title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
                 .font(.system(size: 24, weight: .bold))
@@ -681,7 +687,7 @@ struct SettingsView: View {
     }
 
     @ViewBuilder
-    private var saveBar: some View {
+    var saveBar: some View {
         // Only take up space when there are unsaved changes or a message to
         // show; an always-visible disabled bar adds noise without value.
         if viewModel.isDirty || viewModel.feedbackMessage != nil {
@@ -720,7 +726,7 @@ struct SettingsView: View {
         }
     }
 
-    private func settingsGroup<Content: View>(
+    func settingsGroup<Content: View>(
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {

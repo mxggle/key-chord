@@ -15,6 +15,9 @@ final class SettingsViewModel: ObservableObject {
     @Published var windowSetup: WindowSetupRequest?
     @Published private(set) var windowIssues: [String: String] = [:]
     @Published private(set) var usageSummary: UsageSummary = .empty
+    @Published private(set) var workspaceIssues: [String: String] = [:]
+    @Published private(set) var capturingWorkspaceID: String?
+    @Published var editingWorkspaceApplications: WorkspaceApplicationsRequest?
 
     private let store: ConfigurationStore
     private let statistics: UsageStatisticsStore?
@@ -130,6 +133,12 @@ final class SettingsViewModel: ObservableObject {
         var target = configuration.shortcuts[targetIndex]
         target.key = key
         target.modifiers = modifiers
+        if let workspace = configuration.workspaces.first(where: {
+            $0.chord.usesHotKey(key: key, modifiers: modifiers)
+        }) {
+            setFeedback("\(target.displayShortcut) already switches the “\(workspace.name)” workspace.", isError: true)
+            return nil
+        }
         if let conflict = shortcutConflict(for: target) { return conflict }
 
         configuration.shortcuts[targetIndex].key = key
@@ -322,7 +331,7 @@ final class SettingsViewModel: ObservableObject {
         } else if shortcutConflict(for: shortcut) != nil {
             throw ReplacementError.confirmationRequired
         }
-        updated.version = 2
+        updated.version = max(updated.version, 2)
         if let index = updated.shortcuts.firstIndex(where: { $0.id == shortcut.id }) {
             updated.shortcuts[index] = shortcut
         } else {
@@ -369,6 +378,152 @@ final class SettingsViewModel: ObservableObject {
 
     func updateRegistrationIssues(_ issues: [String: String]) {
         registrationIssues = issues
+    }
+
+    // MARK: - Workspaces
+
+    func binding(forWorkspaceID id: String) -> Binding<WorkspaceDefinition>? {
+        guard let snapshot = configuration.workspaces.first(where: { $0.id == id }) else { return nil }
+        // Same stable-identity lookup as shortcut rows; see binding(forShortcutID:).
+        return Binding(
+            get: { self.configuration.workspaces.first(where: { $0.id == id }) ?? snapshot },
+            set: { updated in
+                guard updated.id == id,
+                      let index = self.configuration.workspaces.firstIndex(where: { $0.id == id }) else { return }
+                self.configuration.workspaces[index] = updated
+            }
+        )
+    }
+
+    /// Creates a workspace from the apps currently on screen. Window frames are
+    /// not read here; that happens only when the user chooses Save Layout.
+    func addWorkspaceFromCurrentDesktop() {
+        guard configuration.workspaces.count < ConfigurationValidator.maximumWorkspaces else {
+            setFeedback("You can have up to \(ConfigurationValidator.maximumWorkspaces) workspaces.", isError: true)
+            return
+        }
+        let applications = Array(
+            WorkspaceSwitcher.applicationsWithWindowsOnScreen()
+                .prefix(ConfigurationValidator.maximumWorkspaceApplications)
+        )
+        guard !applications.isEmpty else {
+            setFeedback("Open the windows for this workspace first, then try again.", isError: true)
+            return
+        }
+        let existingIDs = Set(configuration.allChords.map(\.id))
+        var number = configuration.workspaces.count + 1
+        while existingIDs.contains("workspace-\(number)") { number += 1 }
+        configuration.workspaces.append(WorkspaceDefinition(
+            id: "workspace-\(number)",
+            name: "Workspace \(number)",
+            applications: applications
+        ))
+        normalizeVersion()
+        setFeedback("Workspace added with \(applications.count) apps. Save Layout to remember window positions.")
+    }
+
+    func removeWorkspace(id: String) {
+        configuration.workspaces.removeAll { $0.id == id }
+        workspaceIssues[id] = nil
+        normalizeVersion()
+        setFeedback("Workspace removed. Save to apply the change.")
+    }
+
+    func assignWorkspaceChord(to id: String, key: String, modifiers: [ShortcutModifier]) {
+        guard let index = configuration.workspaces.firstIndex(where: { $0.id == id }) else { return }
+        if key.isEmpty || modifiers.isEmpty {
+            configuration.workspaces[index].key = ""
+            configuration.workspaces[index].modifiers = []
+            configuration.workspaces[index].enabled = false
+            return
+        }
+        if let owner = configuration.shortcutUsing(key: key, modifiers: modifiers, excludingID: id) {
+            var preview = configuration.workspaces[index]
+            preview.key = key
+            preview.modifiers = modifiers
+            setFeedback("\(preview.displayShortcut) is already used by “\(owner.name)”.", isError: true)
+            return
+        }
+        configuration.workspaces[index].key = key
+        configuration.workspaces[index].modifiers = modifiers
+        configuration.workspaces[index].enabled = true
+    }
+
+    func setWorkspaceApplications(_ applications: [String], for id: String) {
+        guard let index = configuration.workspaces.firstIndex(where: { $0.id == id }),
+              !applications.isEmpty else { return }
+        let kept = Array(applications.prefix(ConfigurationValidator.maximumWorkspaceApplications))
+        let members = Set(kept)
+        configuration.workspaces[index].applications = kept
+        // Frames of apps that left the workspace have nothing to restore.
+        for layoutIndex in configuration.workspaces[index].layouts.indices {
+            configuration.workspaces[index].layouts[layoutIndex].windows.removeAll {
+                !members.contains($0.bundleIdentifier)
+            }
+        }
+        editingWorkspaceApplications = nil
+        setFeedback("Apps updated. Save to apply the change.")
+    }
+
+    /// Explicit setup action: the only place workspace window frames are read.
+    func captureLayout(for id: String) {
+        guard capturingWorkspaceID == nil,
+              let workspace = configuration.workspaces.first(where: { $0.id == id }) else { return }
+        guard WindowShortcutService.shared.isTrusted else {
+            WindowShortcutService.shared.requestAccess()
+            setFeedback("Allow Accessibility for KeyChord, then choose Save Layout again.", isError: true)
+            return
+        }
+        capturingWorkspaceID = id
+        Task {
+            defer { capturingWorkspaceID = nil }
+            do {
+                let (layout, unreadable) = try await WorkspaceSwitcher.capture(workspace)
+                guard let index = configuration.workspaces.firstIndex(where: { $0.id == id }) else { return }
+                var layouts = configuration.workspaces[index].layouts.filter { $0.displayKey != layout.displayKey }
+                layouts.append(layout)
+                // Newest last; the oldest display arrangement makes room.
+                configuration.workspaces[index].layouts = Array(
+                    layouts.suffix(ConfigurationValidator.maximumLayoutsPerWorkspace)
+                )
+                workspaceIssues[id] = nil
+                let windows = layout.windows.count == 1 ? "1 window" : "\(layout.windows.count) windows"
+                let note = unreadable > 0 ? " \(unreadable) app(s) did not respond." : ""
+                setFeedback("Layout captured: \(windows) for this display setup.\(note) Save to keep it.",
+                            isError: layout.windows.isEmpty)
+            } catch {
+                setFeedback(error.localizedDescription, isError: true)
+            }
+        }
+    }
+
+    func clearLayouts(for id: String) {
+        guard let index = configuration.workspaces.firstIndex(where: { $0.id == id }) else { return }
+        configuration.workspaces[index].layouts = []
+        setFeedback("Saved layouts cleared. Save to apply the change.")
+    }
+
+    func hasLayoutForCurrentDisplays(_ workspace: WorkspaceDefinition) -> Bool {
+        workspace.layout(for: WorkspaceSwitcher.currentDisplays().key).map { !$0.windows.isEmpty } ?? false
+    }
+
+    func reportWorkspaceResult(_ workspace: WorkspaceDefinition, result: WorkspaceSwitchResult) {
+        workspaceIssues[workspace.id] = result.issue
+    }
+
+    func requestAccessibility() {
+        WindowShortcutService.shared.requestAccess()
+    }
+
+    /// Workspaces require schema 3 so older builds reject them; window targets need 2.
+    private func normalizeVersion() {
+        if !configuration.workspaces.isEmpty {
+            configuration.version = SwitcherConfiguration.workspaceVersion
+        } else if configuration.shortcuts.contains(where: { $0.windowTarget != nil }) {
+            configuration.version = 2
+        } else {
+            configuration.version = min(configuration.version, 2)
+        }
     }
 
     // MARK: - Statistics
@@ -432,8 +587,14 @@ final class SettingsViewModel: ObservableObject {
     }
 }
 
+struct WorkspaceApplicationsRequest: Identifiable {
+    let workspaceID: String
+    var id: String { workspaceID }
+}
+
 enum SettingsSection: String, CaseIterable, Identifiable {
     case shortcuts
+    case workspaces
     case statistics
     case general
     case about
@@ -443,6 +604,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .shortcuts: "Shortcuts"
+        case .workspaces: "Workspaces"
         case .statistics: "Statistics"
         case .general: "General"
         case .about: "About"
@@ -452,6 +614,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .shortcuts: "command.square"
+        case .workspaces: "rectangle.3.group"
         case .statistics: "chart.bar.xaxis"
         case .general: "gearshape"
         case .about: "info.circle"

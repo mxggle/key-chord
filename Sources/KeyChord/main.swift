@@ -19,7 +19,10 @@ private func runCommandLineMode(arguments: [String]) -> Int32? {
         do {
             let configuration = try ConfigurationStore().loadOrCreate()
             let manager = HotKeyManager()
-            let registrations = manager.register(configuration.shortcuts)
+            let registrations = manager.register(
+                configuration.shortcuts,
+                workspaces: configuration.workspaces
+            )
             defer { manager.unregisterAll() }
             for registration in registrations {
                 if let error = registration.error {
@@ -94,7 +97,7 @@ if CommandLine.arguments.contains("--preview-settings") {
     let store = ConfigurationStore(fileURL: directory.appendingPathComponent("config.json"))
     let manager = HotKeyManager()
     let model = SettingsViewModel(configuration: .init(version: 1, shortcuts: []), store: store) { updated in
-        let registrations = manager.register(updated.shortcuts)
+        let registrations = manager.register(updated.shortcuts, workspaces: updated.workspaces)
         manager.onRegistrationsChanged?(registrations)
     }
     let controller = SettingsWindowController(viewModel: model)
@@ -103,6 +106,9 @@ if CommandLine.arguments.contains("--preview-settings") {
             guard let error = $0.error else { return nil }
             return ($0.shortcut.id, "Shortcut unavailable (macOS error \(error)).")
         }))
+    }
+    manager.onWorkspaceResult = { workspace, result in
+        model.reportWorkspaceResult(workspace, result: result)
     }
     manager.onWindowResult = { shortcut, result in
         model.reportWindowResult(shortcut, result: result)

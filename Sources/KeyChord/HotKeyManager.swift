@@ -4,6 +4,8 @@ import Foundation
 struct HotKeyRegistration: Equatable {
     let shortcut: ShortcutDefinition
     let error: OSStatus?
+    /// Set when the chord switches a workspace; `shortcut` is then its chord.
+    var workspace: WorkspaceDefinition? = nil
 }
 
 private func carbonHotKeyHandler(
@@ -29,14 +31,16 @@ final class HotKeyManager {
     private let statistics: UsageStatisticsStore?
     private var eventHandler: EventHandlerRef?
     private var hotKeyRefs: [EventHotKeyRef] = []
-    private var shortcutsByID: [UInt32: ShortcutDefinition] = [:]
+    private var shortcutsByID: [UInt32: HotKeyRegistration] = [:]
     private var pressGate = HotKeyPressGate()
     private var windowOperation: Task<Void, Never>?
     private var recordingObserver: NSObjectProtocol?
     private var configuredShortcuts: [ShortcutDefinition] = []
+    private var configuredWorkspaces: [WorkspaceDefinition] = []
     private var isRecording = false
     var onRegistrationsChanged: (([HotKeyRegistration]) -> Void)?
     var onWindowResult: ((ShortcutDefinition, WindowSwitchResult) -> Void)?
+    var onWorkspaceResult: ((WorkspaceDefinition, WorkspaceSwitchResult) -> Void)?
 
     init(
         switcher: ApplicationSwitcher = ApplicationSwitcher(),
@@ -54,7 +58,10 @@ final class HotKeyManager {
                 if recording {
                     self.removeHotKeys()
                 } else {
-                    let registrations = self.register(self.configuredShortcuts)
+                    let registrations = self.register(
+                        self.configuredShortcuts,
+                        workspaces: self.configuredWorkspaces
+                    )
                     self.onRegistrationsChanged?(registrations)
                 }
             }
@@ -90,15 +97,24 @@ final class HotKeyManager {
         }
     }
 
-    func register(_ shortcuts: [ShortcutDefinition]) -> [HotKeyRegistration] {
+    func register(
+        _ shortcuts: [ShortcutDefinition],
+        workspaces: [WorkspaceDefinition] = []
+    ) -> [HotKeyRegistration] {
         removeHotKeys()
         configuredShortcuts = shortcuts
+        configuredWorkspaces = workspaces
         guard !isRecording else { return [] }
         var results: [HotKeyRegistration] = []
+        let entries = shortcuts.filter(\.enabled).map { HotKeyRegistration(shortcut: $0, error: nil) }
+            + workspaces.filter(\.enabled).map {
+                HotKeyRegistration(shortcut: $0.chord, error: nil, workspace: $0)
+            }
 
-        for (offset, shortcut) in shortcuts.filter(\.enabled).enumerated() {
+        for (offset, entry) in entries.enumerated() {
+            let shortcut = entry.shortcut
             guard let keyCode = KeyCodeResolver.resolve(shortcut.key) else {
-                results.append(.init(shortcut: shortcut, error: OSStatus(paramErr)))
+                results.append(.init(shortcut: shortcut, error: OSStatus(paramErr), workspace: entry.workspace))
                 continue
             }
 
@@ -123,10 +139,10 @@ final class HotKeyManager {
 
             if status == noErr, let hotKeyReference {
                 hotKeyRefs.append(hotKeyReference)
-                shortcutsByID[identifier] = shortcut
-                results.append(.init(shortcut: shortcut, error: nil))
+                shortcutsByID[identifier] = entry
+                results.append(entry)
             } else {
-                results.append(.init(shortcut: shortcut, error: status))
+                results.append(.init(shortcut: shortcut, error: status, workspace: entry.workspace))
             }
         }
 
@@ -135,6 +151,7 @@ final class HotKeyManager {
 
     func unregisterAll() {
         configuredShortcuts = []
+        configuredWorkspaces = []
         removeHotKeys()
     }
 
@@ -167,6 +184,20 @@ final class HotKeyManager {
         statistics?.record(shortcut, outcome: outcome)
     }
 
+    /// Switches a workspace. Shares the in-flight guard with window shortcuts:
+    /// both use the serial Accessibility queue, and a second press while a
+    /// layout is still being restored would only queue a stale switch.
+    /// Workspace switches are not counted in the per-app usage statistics.
+    func perform(workspace: WorkspaceDefinition) {
+        guard windowOperation == nil else { return }
+        windowOperation = Task { @MainActor [weak self] in
+            let result = await WorkspaceSwitcher.perform(workspace)
+            guard let self else { return }
+            self.windowOperation = nil
+            self.onWorkspaceResult?(workspace, result)
+        }
+    }
+
     fileprivate func handle(event: EventRef) -> OSStatus {
         var hotKeyID = EventHotKeyID()
         let status = withUnsafeMutablePointer(to: &hotKeyID) { pointer in
@@ -182,7 +213,7 @@ final class HotKeyManager {
         }
         guard status == noErr,
               hotKeyID.signature == Self.signature,
-              let shortcut = shortcutsByID[hotKeyID.id] else {
+              let registration = shortcutsByID[hotKeyID.id] else {
             return OSStatus(eventNotHandledErr)
         }
 
@@ -193,7 +224,11 @@ final class HotKeyManager {
         }
         if eventKind == UInt32(kEventHotKeyPressed),
            pressGate.acceptPress(hotKeyID.id) {
-            perform(shortcut)
+            if let workspace = registration.workspace {
+                perform(workspace: workspace)
+            } else {
+                perform(registration.shortcut)
+            }
         }
         return noErr
     }

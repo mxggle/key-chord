@@ -128,6 +128,87 @@ struct ShortcutDefinition: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// One saved window frame, in Accessibility (top-left origin) screen coordinates.
+/// The title is only used to tell an app's windows apart when restoring; it stays
+/// in the private config file and is never logged.
+struct WindowPlacement: Codable, Equatable, Sendable {
+    var bundleIdentifier: String
+    var title: String
+    var x: Double
+    var y: Double
+    var width: Double
+    var height: Double
+}
+
+/// Window frames for one display arrangement. A workspace keeps one layout per
+/// arrangement so a laptop-only layout never overwrites the desk layout.
+struct WorkspaceLayout: Codable, Equatable, Sendable {
+    var displayKey: String
+    var windows: [WindowPlacement]
+}
+
+/// A named set of applications plus their window layouts, switched with one chord.
+struct WorkspaceDefinition: Codable, Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    var applications: [String]
+    var key: String
+    var modifiers: [ShortcutModifier]
+    var enabled: Bool
+    var hideOtherApplications: Bool
+    var layouts: [WorkspaceLayout]
+
+    init(
+        id: String,
+        name: String,
+        applications: [String],
+        key: String = "",
+        modifiers: [ShortcutModifier] = [],
+        enabled: Bool = false,
+        hideOtherApplications: Bool = true,
+        layouts: [WorkspaceLayout] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.applications = applications
+        self.key = key
+        self.modifiers = modifiers
+        self.enabled = enabled
+        self.hideOtherApplications = hideOtherApplications
+        self.layouts = layouts
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, applications, key, modifiers, enabled, hideOtherApplications, layouts
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        applications = try container.decode([String].self, forKey: .applications)
+        key = try container.decode(String.self, forKey: .key)
+        modifiers = try container.decode([ShortcutModifier].self, forKey: .modifiers)
+        enabled = try container.decode(Bool.self, forKey: .enabled)
+        hideOtherApplications = try container.decodeIfPresent(Bool.self, forKey: .hideOtherApplications) ?? true
+        layouts = try container.decodeIfPresent([WorkspaceLayout].self, forKey: .layouts) ?? []
+    }
+
+    /// Reuses the shortcut chord logic so workspaces and shortcuts share one hot-key namespace.
+    var chord: ShortcutDefinition {
+        ShortcutDefinition(
+            id: id, name: name, bundleIdentifier: applications.first ?? "com.apple.finder",
+            key: key, modifiers: modifiers, enabled: enabled, launchIfNeeded: false
+        )
+    }
+
+    var displayShortcut: String { chord.displayShortcut }
+
+    func layout(for displayKey: String) -> WorkspaceLayout? {
+        layouts.first { $0.displayKey == displayKey }
+    }
+}
+
 struct GeneralSettings: Codable, Equatable, Sendable {
     var showDockIcon: Bool
     var showMenuBarIcon: Bool
@@ -182,24 +263,32 @@ struct GeneralSettings: Codable, Equatable, Sendable {
 }
 
 struct SwitcherConfiguration: Codable, Equatable, Sendable {
+    /// Workspaces need schema 3 so an older build rejects the file instead of
+    /// silently dropping the workspace chords.
+    static let workspaceVersion = 3
+
     var version: Int
     var shortcuts: [ShortcutDefinition]
     var settings: GeneralSettings
+    var workspaces: [WorkspaceDefinition]
 
     init(
         version: Int,
         shortcuts: [ShortcutDefinition],
-        settings: GeneralSettings = .defaults
+        settings: GeneralSettings = .defaults,
+        workspaces: [WorkspaceDefinition] = []
     ) {
         self.version = version
         self.shortcuts = shortcuts
         self.settings = settings
+        self.workspaces = workspaces
     }
 
     private enum CodingKeys: String, CodingKey {
         case version
         case shortcuts
         case settings
+        case workspaces
     }
 
     init(from decoder: Decoder) throws {
@@ -210,6 +299,26 @@ struct SwitcherConfiguration: Codable, Equatable, Sendable {
             GeneralSettings.self,
             forKey: .settings
         ) ?? .defaults
+        workspaces = try container.decodeIfPresent(
+            [WorkspaceDefinition].self,
+            forKey: .workspaces
+        ) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(version, forKey: .version)
+        try container.encode(shortcuts, forKey: .shortcuts)
+        try container.encode(settings, forKey: .settings)
+        // Configs without workspaces stay byte-for-byte what earlier releases wrote.
+        if !workspaces.isEmpty {
+            try container.encode(workspaces, forKey: .workspaces)
+        }
+    }
+
+    /// Every chord in use, shortcuts and workspaces alike.
+    var allChords: [ShortcutDefinition] {
+        shortcuts + workspaces.map(\.chord)
     }
 
     func shortcutUsing(
@@ -217,7 +326,7 @@ struct SwitcherConfiguration: Codable, Equatable, Sendable {
         modifiers: [ShortcutModifier],
         excludingID: String
     ) -> ShortcutDefinition? {
-        shortcuts.first {
+        allChords.first {
             $0.id != excludingID && $0.usesHotKey(key: key, modifiers: modifiers)
         }
     }
@@ -264,6 +373,8 @@ enum ConfigurationError: LocalizedError, Equatable {
     case unknownKey(String)
     case noModifiers(String)
     case duplicateHotKey(String)
+    case tooManyWorkspaces(Int)
+    case invalidWorkspace(String)
 
     var errorDescription: String? {
         switch self {
@@ -289,6 +400,10 @@ enum ConfigurationError: LocalizedError, Equatable {
             "Shortcut \(name) must use at least one modifier."
         case .duplicateHotKey(let shortcut):
             "Duplicate hot key: \(shortcut)."
+        case .tooManyWorkspaces(let count):
+            "Configuration contains \(count) workspaces; the maximum is 20."
+        case .invalidWorkspace(let name):
+            "Invalid workspace: \(name)."
         }
     }
 }
@@ -302,7 +417,7 @@ enum ConfigurationValidator {
     )
 
     static func validate(_ configuration: SwitcherConfiguration) throws {
-        guard configuration.version == 1 || configuration.version == 2 else {
+        guard (1...SwitcherConfiguration.workspaceVersion).contains(configuration.version) else {
             throw ConfigurationError.unsupportedVersion(configuration.version)
         }
         guard configuration.shortcuts.count <= 100 else {
@@ -351,6 +466,82 @@ enum ConfigurationValidator {
             let hotKey = "\(shortcut.carbonModifiers):\(shortcut.key.lowercased())"
             if shortcut.enabled, !hotKeys.insert(hotKey).inserted {
                 throw ConfigurationError.duplicateHotKey(shortcut.displayShortcut)
+            }
+        }
+
+        try validateWorkspaces(configuration, identifiers: &identifiers, hotKeys: &hotKeys)
+    }
+
+    static let maximumWorkspaces = 20
+    static let maximumWorkspaceApplications = 30
+    static let maximumLayoutsPerWorkspace = 8
+    static let maximumWindowsPerLayout = 200
+
+    private static func validateWorkspaces(
+        _ configuration: SwitcherConfiguration,
+        identifiers: inout Set<String>,
+        hotKeys: inout Set<String>
+    ) throws {
+        guard !configuration.workspaces.isEmpty else { return }
+        guard configuration.version >= SwitcherConfiguration.workspaceVersion else {
+            throw ConfigurationError.unsupportedVersion(configuration.version)
+        }
+        guard configuration.workspaces.count <= maximumWorkspaces else {
+            throw ConfigurationError.tooManyWorkspaces(configuration.workspaces.count)
+        }
+        for workspace in configuration.workspaces {
+            guard matches(workspace.id, expression: safeIdentifier) else {
+                throw ConfigurationError.invalidIdentifier(workspace.id)
+            }
+            // Workspaces share the identifier namespace with shortcuts so a menu
+            // item or registration can never be ambiguous.
+            guard identifiers.insert(workspace.id).inserted else {
+                throw ConfigurationError.duplicateIdentifier(workspace.id)
+            }
+            let containsControlCharacter = workspace.name.unicodeScalars.contains {
+                CharacterSet.controlCharacters.contains($0)
+            }
+            guard !workspace.name.isEmpty, workspace.name.count <= 80, !containsControlCharacter else {
+                throw ConfigurationError.invalidName(workspace.name)
+            }
+            guard !workspace.applications.isEmpty,
+                  workspace.applications.count <= maximumWorkspaceApplications,
+                  Set(workspace.applications).count == workspace.applications.count,
+                  workspace.applications.allSatisfy({ matches($0, expression: safeBundleIdentifier) }),
+                  workspace.layouts.count <= maximumLayoutsPerWorkspace,
+                  Set(workspace.layouts.map(\.displayKey)).count == workspace.layouts.count else {
+                throw ConfigurationError.invalidWorkspace(workspace.name)
+            }
+            let applications = Set(workspace.applications)
+            for layout in workspace.layouts {
+                guard !layout.displayKey.isEmpty, layout.displayKey.count <= 512,
+                      layout.windows.count <= maximumWindowsPerLayout else {
+                    throw ConfigurationError.invalidWorkspace(workspace.name)
+                }
+                for window in layout.windows {
+                    let values = [window.x, window.y, window.width, window.height]
+                    guard applications.contains(window.bundleIdentifier),
+                          window.title.count <= 1024,
+                          values.allSatisfy({ $0.isFinite && abs($0) <= 100_000 }),
+                          window.width >= 1, window.height >= 1 else {
+                        throw ConfigurationError.invalidWorkspace(workspace.name)
+                    }
+                }
+            }
+
+            let chord = workspace.chord
+            if workspace.key.isEmpty || workspace.modifiers.isEmpty {
+                guard !workspace.enabled else {
+                    throw ConfigurationError.missingHotKey(workspace.name)
+                }
+                continue
+            }
+            guard KeyCodeResolver.resolve(workspace.key) != nil else {
+                throw ConfigurationError.unknownKey(workspace.key)
+            }
+            let hotKey = "\(chord.carbonModifiers):\(workspace.key.lowercased())"
+            if workspace.enabled, !hotKeys.insert(hotKey).inserted {
+                throw ConfigurationError.duplicateHotKey(workspace.displayShortcut)
             }
         }
     }
