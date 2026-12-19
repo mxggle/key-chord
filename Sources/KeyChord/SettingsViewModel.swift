@@ -344,7 +344,7 @@ final class SettingsViewModel: ObservableObject {
             )
         )
         searchText = ""
-        setFeedback("\(displayName) added. Record a shortcut, then enable it.")
+        if !isDirty { setFeedback("\(displayName) added. Record a shortcut, then enable it.") }
     }
 
     func addWindow() {
