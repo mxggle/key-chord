@@ -34,21 +34,25 @@ enum ShortcutReplacementSelfTest {
             check(model.configuration.shortcuts.prefix(2).allSatisfy { !$0.enabled && $0.key.isEmpty && $0.modifiers.isEmpty },
                   "row replacement clears all old owners")
             check(model.configuration.shortcuts[2].enabled && model.configuration.shortcuts[2].key == "A", "new owner is enabled")
-            check(try store.loadOrCreate() == original && applied == 0, "row replacement waits for Save")
-            model.revert()
-            check(model.configuration == original, "revert restores replaced assignments")
+            check(try store.loadOrCreate() == model.configuration && !model.isDirty && applied == 1,
+                  "row replacement saves and applies immediately")
+            model.configuration = original
+            check(try store.loadOrCreate() == original && applied == 2, "restoring assignments saves them too")
 
             var draft = target
             draft.key = "a"
             let confirmation = model.shortcutConflict(for: draft)!
             model.configuration.shortcuts[1].key = "c"
             let changed = model.configuration
+            let appliedBeforeStale = applied
             do {
                 try model.saveWindowShortcut(draft, replacing: confirmation)
                 failures.append("Shortcut replacement: stale confirmation accepted")
             } catch { }
-            check(model.configuration == changed && applied == 0, "stale confirmation preserves current assignments")
-            model.revert()
+            check(model.configuration == changed && applied == appliedBeforeStale,
+                  "stale confirmation preserves current assignments")
+            model.configuration = original
+            let appliedBeforeWizard = applied
             try model.saveWindowShortcut(draft, replacing: confirmation)
             check(model.configuration.shortcuts.count == 3 && model.configuration.shortcuts[2].enabled,
                   "wizard replaces existing target and enables it")
@@ -56,7 +60,7 @@ enum ShortcutReplacementSelfTest {
                   "window binding survives replacement")
             check(model.configuration.shortcuts[0].launchIfNeeded && model.configuration.shortcuts[0].key.isEmpty,
                   "clearing old shortcut preserves app settings")
-            check(try store.loadOrCreate() == model.configuration && !model.isDirty && applied == 1,
+            check(try store.loadOrCreate() == model.configuration && !model.isDirty && applied == appliedBeforeWizard + 1,
                   "wizard persists and applies replacement together")
 
             // Reassign a window-owned combination to a new window, retaining both rows.

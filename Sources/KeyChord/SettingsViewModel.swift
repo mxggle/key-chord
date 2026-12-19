@@ -5,7 +5,15 @@ import SwiftUI
 
 @MainActor
 final class SettingsViewModel: ObservableObject {
-    @Published var configuration: SwitcherConfiguration
+    /// Every edit is saved as soon as it is made, one change at a time, so
+    /// Settings has no separate Save step. An edit that fails validation stays
+    /// on screen as unsaved, with its reason and a Revert button.
+    @Published var configuration: SwitcherConfiguration {
+        didSet {
+            guard configuration != oldValue else { return }
+            autosave()
+        }
+    }
     @Published var searchText = ""
     @Published var selectedSection: SettingsSection? = .shortcuts
     @Published private(set) var feedbackMessage: String?
@@ -120,20 +128,21 @@ final class SettingsViewModel: ObservableObject {
             return nil
         }
 
+        var target = configuration.shortcuts[targetIndex]
         if key.isEmpty || modifiers.isEmpty {
-            configuration.shortcuts[targetIndex].key = ""
-            configuration.shortcuts[targetIndex].modifiers = []
-            configuration.shortcuts[targetIndex].enabled = false
+            target.key = ""
+            target.modifiers = []
+            target.enabled = false
+            // One assignment, so the cleared row is saved in a single valid step.
+            configuration.shortcuts[targetIndex] = target
             return nil
         }
 
-        var target = configuration.shortcuts[targetIndex]
         target.key = key
         target.modifiers = modifiers
         if let conflict = shortcutConflict(for: target) { return conflict }
 
-        configuration.shortcuts[targetIndex].key = key
-        configuration.shortcuts[targetIndex].modifiers = modifiers
+        configuration.shortcuts[targetIndex] = target
         return nil
     }
 
@@ -189,44 +198,59 @@ final class SettingsViewModel: ObservableObject {
             try clearConfirmedOwners(conflict, for: target, in: &updated)
             updated.shortcuts[index] = target
             configuration = updated
-            setFeedback("\(conflict.displayShortcut) reassigned to \(target.name). Save to apply.")
+            if !isDirty { setFeedback("\(conflict.displayShortcut) reassigned to \(target.name).") }
         } catch { setFeedback(error.localizedDescription, isError: true) }
     }
 
-    func save() {
+    /// Writes the current edit to disk and reloads the hot keys. Invalid or
+    /// unwritable edits are kept unsaved and reported, never half-applied.
+    private func autosave() {
+        guard isDirty else { return }
+        if let validationMessage {
+            setFeedback(validationMessage, isError: true)
+            return
+        }
         do {
             try store.save(configuration)
             persistedConfiguration = configuration
-            setFeedback("Changes saved and shortcuts reloaded.")
             onApply(configuration)
+            setFeedback("Saved.")
         } catch {
             setFeedback(error.localizedDescription, isError: true)
         }
     }
 
+    /// Retries an edit that could not be saved automatically.
+    func save() {
+        autosave()
+    }
+
     func revert() {
+        guard isDirty else { return }
         configuration = persistedConfiguration
         setFeedback("Unsaved changes were discarded.")
     }
 
     func replacePersistedConfiguration(_ newConfiguration: SwitcherConfiguration) {
         guard !isDirty else { return }
-        configuration = newConfiguration
         persistedConfiguration = newConfiguration
+        configuration = newConfiguration
         refreshStatistics()
         setFeedback(nil)
     }
 
     func resetToDefaults() {
         configuration = ConfigurationStore.defaultConfiguration
-        setFeedback("Defaults restored. Save to apply them.")
+        if !isDirty { setFeedback("Defaults restored.") }
     }
 
-    func addApplication() {
+    /// Opens a picker in /Applications and returns the chosen app, or nil if
+    /// the user cancelled or picked something that is not an application.
+    private func chooseApplication(prompt: String, message: String) -> (bundleIdentifier: String, name: String)? {
         let panel = NSOpenPanel()
         panel.title = "Choose an application"
-        panel.prompt = "Add Application"
-        panel.message = "Select the application you want to activate with a shortcut."
+        panel.prompt = prompt
+        panel.message = message
         panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = false
@@ -235,13 +259,61 @@ final class SettingsViewModel: ObservableObject {
         panel.resolvesAliases = true
 
         guard panel.runModal() == .OK, let applicationURL = panel.url else {
-            return
+            return nil
         }
         guard applicationURL.pathExtension.lowercased() == "app",
               let bundle = Bundle(url: applicationURL),
               let bundleIdentifier = bundle.bundleIdentifier,
               !bundleIdentifier.isEmpty else {
             setFeedback("The selected item is not a valid macOS application.", isError: true)
+            return nil
+        }
+        let displayName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? applicationURL.deletingPathExtension().lastPathComponent
+        return (bundleIdentifier, displayName)
+    }
+
+    func changeApplication(for id: String) {
+        guard configuration.shortcuts.contains(where: { $0.id == id && $0.windowTarget == nil }),
+              let chosen = chooseApplication(
+                prompt: "Use Application",
+                message: "Select the application this shortcut should open. The shortcut keys stay the same."
+              ) else {
+            return
+        }
+        replaceApplication(for: id, bundleIdentifier: chosen.bundleIdentifier, name: chosen.name)
+    }
+
+    /// Points an application row at a different app while keeping its keys,
+    /// enabled state and options, so the chord does not have to be re-recorded.
+    func replaceApplication(for id: String, bundleIdentifier: String, name: String) {
+        guard let index = configuration.shortcuts.firstIndex(where: { $0.id == id }),
+              configuration.shortcuts[index].windowTarget == nil else {
+            return
+        }
+        let current = configuration.shortcuts[index]
+        guard current.bundleIdentifier != bundleIdentifier else { return }
+        guard !configuration.shortcuts.contains(where: {
+            $0.id != id && $0.bundleIdentifier == bundleIdentifier && $0.windowTarget == nil
+        }) else {
+            setFeedback("That application already has a shortcut.", isError: true)
+            return
+        }
+        var updated = current
+        updated.bundleIdentifier = bundleIdentifier
+        updated.name = String(name.prefix(80))
+        configuration.shortcuts[index] = updated
+        if !isDirty {
+            setFeedback("\(current.displayShortcut.isEmpty ? "Shortcut" : current.displayShortcut) now opens \(updated.name).")
+        }
+    }
+
+    func addApplication() {
+        guard let (bundleIdentifier, displayName) = chooseApplication(
+            prompt: "Add Application",
+            message: "Select the application you want to activate with a shortcut."
+        ) else {
             return
         }
         guard !configuration.shortcuts.contains(where: {
@@ -251,9 +323,6 @@ final class SettingsViewModel: ObservableObject {
             return
         }
 
-        let displayName = (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
-            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
-            ?? applicationURL.deletingPathExtension().lastPathComponent
         let baseID = slug(displayName)
         var identifier = baseID
         var suffix = 2
@@ -329,8 +398,8 @@ final class SettingsViewModel: ObservableObject {
             updated.shortcuts.append(shortcut)
         }
         try store.save(updated)
-        configuration = updated
         persistedConfiguration = updated
+        configuration = updated
         windowIssues[shortcut.id] = nil
         selectedSection = .shortcuts
         searchText = ""
@@ -341,7 +410,7 @@ final class SettingsViewModel: ObservableObject {
 
     func removeShortcut(id: String) {
         configuration.shortcuts.removeAll { $0.id == id }
-        setFeedback("Shortcut removed. Save to apply the change.")
+        if !isDirty { setFeedback("Shortcut removed.") }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
