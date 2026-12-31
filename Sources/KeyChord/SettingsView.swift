@@ -567,6 +567,8 @@ struct SettingsView: View {
                         Text("Built with Swift, SwiftUI, AppKit, and Carbon.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
+                        Link("Developer on X: @szyproto", destination: URL(string: "https://x.com/szyproto")!)
+                            .font(.callout)
                     }
                 }
 
