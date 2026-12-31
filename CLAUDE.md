@@ -82,12 +82,12 @@ The version is hardcoded in several places. When shipping a new version, update 
 - `Sources/KeyChord/Models.swift` — `AppInfo.version` / `buildNumber`
 - `packaging/Info.plist`
 - `README.md` — badge and the Versioning section
-- `docs/index.html` — **3** download links (`KeyChord-vX.Y.Z.dmg` in nav, hero, and final
+- `docs/index.html` — **3** download links (`KeyChord-vX.Y.Z.zip` in nav, hero, and final
   CTA), the `cta-note` version line, and the `KeyChord vX.Y.Z (build N)` string printed by
   the fake terminal animation
 
 Also verify these page claims still hold, since each is tied to something in the repo:
-download size (actual DMG size), `100` max shortcuts
+download size (actual ZIP size), `100` max shortcuts
 (`ConfigurationValidator`), `15` default apps (`ConfigurationStore.defaultConfiguration`),
 native Swift, `macOS 14+`.
 
@@ -108,9 +108,10 @@ sample figures are internally consistent (14 bars sum to the 30-day total, 12 ac
 
 - **"Source available", not "open source."** There is no `LICENSE` file in the repo. If one
   is added, the wording in the permissions section and comparison table can be strengthened.
-- **The FAQ admits the build is not notarized** and gives the right-click → Open workaround,
-  because `package-app.sh` falls back to a local signing identity. If notarization is added
-  to the packaging script, rewrite that FAQ answer.
+- **The site links the ZIP, not a DMG.** The published v1.3.1 app is Developer ID signed,
+  notarized and stapled, and the FAQ says so. `package-app.sh` still signs with a local
+  identity, so notarize separately before publishing. Do not publish a DMG unless the DMG
+  itself is notarized and stapled.
 - **`docs/assets/promo.mp4` and `promo-poster.jpg` are untracked on purpose.** The video
   section was removed from the page; the 7.9 MB file stays out of git history. The source
   video lives at `video/keychord-promo.mp4`.
